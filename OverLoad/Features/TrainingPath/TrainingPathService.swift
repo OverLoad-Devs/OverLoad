@@ -35,7 +35,7 @@ enum TrainingPathService {
     static func workouts(for profile: ProfileInput, levelIndex: Int, unlockedTiers: [String: Int]) -> [PathWorkout] {
         let dose = TrainingPathConfig.prescription(goal: profile.goal, levelIndex: levelIndex)
         let equipment = profile.availableEquipment
-        return days(for: profile).compactMap { day in
+        return days(for: profile).compactMap { day -> PathWorkout? in
             let exercises = day.ladders.compactMap { id -> PathExercise? in
                 guard let ladder = ExerciseCatalog.ladder(id),
                       let tier = ExerciseCatalog.activeTier(ladder, equipment: equipment,
