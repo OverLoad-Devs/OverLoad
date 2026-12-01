@@ -3,7 +3,8 @@ import SwiftData
 
 @MainActor enum AppPersistence {
     static var schema: Schema {
-        Schema([Exercise.self, WorkoutSession.self, WorkoutSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self])
+        Schema([Exercise.self, WorkoutSession.self, WorkoutSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self,
+                TrainingProfile.self, TrainingProgress.self, ExerciseProgress.self])
     }
 
     static func makeContainer(inMemory: Bool = false, storeURL: URL? = nil) throws -> ModelContainer {
