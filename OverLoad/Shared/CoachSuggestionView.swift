@@ -2,12 +2,13 @@ import SwiftUI
 import SwiftData
 
 struct CoachSuggestionView: View {
+    @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     let suggestion: Suggestion
     private var badgeColor: Color {
         switch suggestion.status {
-        case .progress: return .green
-        case .hold: return .gray
-        case .plateau: return .orange
+        case .progress: return AppTheme.accentText
+        case .hold: return AppTheme.secondaryText
+        case .plateau: return AppTheme.warning
         case .deload: return .blue
         }
     }
@@ -15,14 +16,14 @@ struct CoachSuggestionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(suggestion.weight, specifier: "%g") lb × \(suggestion.reps) reps").font(.headline)
+                Text("\(unit.weight(suggestion.weight)) × \(suggestion.reps) reps").font(.headline)
                 Spacer()
                 Text(suggestion.status.rawValue.capitalized)
                     .font(.caption.bold())
                     .padding(6)
                     .background(badgeColor.opacity(0.12), in: Capsule())
             }
-            Text(suggestion.reason).font(.caption).foregroundStyle(.secondary)
+            Text(unit.coachText(suggestion.reason)).font(.caption).foregroundStyle(AppTheme.secondaryText)
         }
         .accessibilityElement(children: .combine)
     }

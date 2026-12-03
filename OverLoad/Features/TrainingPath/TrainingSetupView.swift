@@ -6,7 +6,7 @@ struct TrainingSetupView: View {
     let onCreate: () -> Void
 
     var body: some View {
-        Form {
+        AppForm {
             Section("Goal") {
                 Picker("Fitness goal", selection: $model.goal) {
                     ForEach(FitnessGoal.allCases) { Text($0.title).tag($0) }
@@ -39,6 +39,7 @@ struct TrainingSetupView: View {
             }
             Section {
                 Button(model.hasProfile ? "Update Training Path" : "Create Training Path", action: onCreate)
+                    .buttonStyle(AccentButtonStyle())
                     .disabled(!model.canCreate)
                 if model.hasProfile {
                     Button("Cancel", role: .cancel) { model.cancelChangePlan() }

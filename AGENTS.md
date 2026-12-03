@@ -27,7 +27,9 @@ OverLoad/
   Features/LoadCoach/
     LoadCoachEngine.swift          Pure input/output structs, config, engine
     LoadCoachViewModel.swift       Model-to-engine adapter (completed sessions only)
-    LoadCoachView.swift            Exercise suggestions, badges and reasons
+    LoadCoachView.swift            Workout recaps, next-session plans, first-session empty states
+    WorkoutCoachReview.swift       Plain workout summaries, priorities and action text
+    WorkoutCoachReviewCard.swift   Recap, coaching narrative, key actions and expandable plan
   Features/TrainingPath/
     TrainingPathTypes.swift        Profile inputs, path/level/phase/workout value types
     TrainingPathConfig.swift       Tunable progression constants
@@ -42,7 +44,11 @@ OverLoad/
     TrainingSetupView.swift        Goal, experience, availability, equipment, focus
     TrainingDashboardView.swift    Level, phase, week, completion, streaks, unlocks
     TrainingPathPreviewData.swift  Isolated preview data
+  Features/Settings/SettingsView.swift Appearance, units and about; toolbar gear entry point
   Shared/
+    WeightUnit.swift              Conversion and unit-aware weight/volume/coaching text
+    AppTheme.swift                Adaptive palette, navigation appearance and primary button style
+    AppList.swift                 Themed list/form surfaces and in-memory previews
     SetRow.swift                   Reps/weight editor, previous-value shortcut, completion check
     StatCard.swift                 Summary metric
     CoachSuggestionView.swift     Inline suggestion and status
@@ -54,6 +60,7 @@ OverLoadTests/WorkoutCompletionTests.swift
 OverLoadTests/TrainingPathEngineTests.swift
 OverLoadTests/TrainingPathPersistenceTests.swift
 OverLoadTests/ExerciseLibraryTests.swift
+OverLoadTests/WorkoutCoachReviewTests.swift
 .github/workflows/ci.yml
 ```
 
@@ -75,7 +82,7 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 
 `LoadCoachConfig` centralizes starter constants: rep range 8–12, +5 lb progression, 3-session plateau window, 2 consecutive plateau checks, 2 low-rep sessions, 10% deload, nearest-5-lb rounding. These are placeholders for the Load Coach team to tune.
 
-`LoadCoachEngine` imports Foundation only. Input is sessions for one exercise, oldest to newest. Empty sessions and invalid sets are ignored. The adapter excludes sessions without the selected exercise.
+`LoadCoachEngine` imports Foundation only. Input is sessions for one exercise, oldest to newest. Empty sessions and invalid sets are ignored. The adapter excludes sessions without the selected exercise. Workout reviews, inline coaching for active workouts, and previous-set references use the same normalized saved workout name (trimmed and case-insensitive), so separate named routines do not overwrite each other’s targets. The global per-exercise adapter remains available for engine fixtures.
 
 - No history: 0 lb, 8 reps, Hold, “Log your first session”.
 - Every set reaches at least 12 reps: add 5 lb and target 8 reps.
@@ -83,6 +90,14 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 - Plateau: each session's best weight × reps fails to improve over its predecessor across the last 3 sessions.
 - Two consecutive overlapping plateau windows (at least 4 sessions), or top sets below 8 reps twice: deload 10%, round to nearest 5 lb (ties away from zero), target 8 reps. The rounded target never exceeds the previous load. User-facing reasons state the actual reduction in pounds (after rounding), or explain when rounding gives no reduction; percentages stay in the configuration.
 - Precedence: Deload → Plateau → Progress → Hold. Top set means heaviest weight, ties resolved by highest reps. Suggestions are advisory; they do not modify logged sets. No-history suggestions are starting placeholders, not personalized load prescriptions.
+
+## Workout-focused coaching
+
+Load Coach groups saved sessions by workout name and leads with one recap/review per workout, latest first, rather than listing the entire exercise catalog. Each review includes the last session’s sets, exercises, volume and duration; a deterministic narrative; the two highest-priority next-session actions; and an expandable complete plan with reasons. The per-exercise engine rules remain unchanged. Mixed workouts get individual increases/holds/reductions, never a blanket change to every lift.
+
+Only valid saved sets enter reviews. Exercises skipped in the latest session do not receive a failure recommendation. Unlogged templates show a first-session prompt without fabricated starting weights. Renaming a routine starts a new name-based review group; old sessions remain under their saved names. Same-named routines share a group. No new fields or schema migration are needed.
+
+`WorkoutCoachReview` and `WorkoutExerciseAdvice` are plain values with no SwiftUI/SwiftData imports. The model adapter builds them from saved sessions; views only display them. Suggestions never alter logged sets or templates.
 
 ## Training Path rules
 
@@ -133,3 +148,11 @@ The view model derives completed-set count, pending sets, and completed volume. 
 Work toward `dev` on a feature branch. Keep building and committing; open a PR only when the user says the work is ready. Then let CI pass before merging into `dev`, and use a separate PR to promote to `main`. Load Coach and Training Path teams own their feature folders; coordinate changes to shared models, persistence, workout and history. Training Path logic stays in `Features/TrainingPath/` and follows the rules above.
 
 Commit sources, assets, project configuration, and shared schemes. Keep build output, personal Xcode settings, and secrets out of Git. Preserve unrelated user changes.
+
+## Appearance
+
+The app defaults to Dark; users can choose System or Light in Settings. Named color assets centralize the palette: dark background #121212, surface #1E1E1E, text #F5F5F5 and secondary #9A9A9A; light background #F4F5F0, surface #FFFFFF, text #121212 and secondary #5F6358. Primary buttons use #C6F432 with #121212 labels in both appearances. Links/progress use #C6F432 in dark mode and #4D7C0F in light mode. Warning/plateau uses #FF9F1C dark and #C26A00 light; deload retains blue. Use AppTheme, AppList/AppForm and AccentButtonStyle for new UI.
+
+## Settings and units
+
+Settings gear is available from Workout and Load Coach. AppStorage remembers System/Light/Dark appearance and pounds/kilograms. Apply preferredColorScheme at the window content and settings sheet. SwiftData, coach rules and draft weight calculations always use pounds. DraftSet converts editable text to/from the selected unit, retaining original numeric weight through display-only conversions so switching units does not round saved weights or clear completion. Editing text clears that retained value and completion. Previous values, coach copy, history and volume display use WeightUnit. Converted display values use at most two decimals; coach increments remain the configured pound-based rules. No schema change or destructive settings actions.
