@@ -64,8 +64,14 @@ enum LoadCoachEngine {
         if repeatedPlateau || lowReps {
             let weight = (topSet.weight * (1 - LoadCoachConfig.deloadFraction)
                           / LoadCoachConfig.roundingIncrement).rounded() * LoadCoachConfig.roundingIncrement
-            return Suggestion(weight: max(0, weight), reps: LoadCoachConfig.repRange.lowerBound,
-                              status: .deload, reason: lowReps ? "Top set below 8 reps twice; reduce load 10%." : "Two plateau checks; reduce load 10%.")
+            let target = min(topSet.weight, max(0, weight))
+            let reduction = topSet.weight - target
+            let trigger = lowReps ? "Top set below 8 reps twice" : "Two plateau checks"
+            let change = reduction > 0
+                ? "reduce by \(reduction.formatted()) lb."
+                : "keep \(target.formatted()) lb; rounding gives no reduction."
+            return Suggestion(weight: target, reps: LoadCoachConfig.repRange.lowerBound,
+                              status: .deload, reason: "\(trigger); \(change)")
         }
         if plateau {
             return Suggestion(weight: topSet.weight, reps: min(topSet.reps + 1, LoadCoachConfig.repRange.upperBound),

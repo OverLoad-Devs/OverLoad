@@ -11,9 +11,11 @@ OverLoad/
   Models/WorkoutModels.swift       Shared SwiftData models and MuscleGroup
   Models/WorkoutTemplate.swift     Reusable workouts and ordered planned exercises
   Persistence/AppPersistence.swift Container creation and first-launch exercise seed
-  Persistence/SampleData.swift     15 exercise definitions and isolated preview data
+  Persistence/SampleData.swift     Exercise factory and isolated preview container
+  Persistence/ExerciseLibrary.swift 82 built-ins, equipment metadata, additive upgrade seeding
   Features/Workout/
     WorkoutView.swift              Workout library, timed sessions, set logging, save feedback
+    WorkoutTemplateCard.swift      Routine summary with text-only Start/Edit and an options menu
     TemplateEditorView.swift       Create/edit workout names, exercises, sets, rep targets
     TemplateEditorViewModel.swift  Template drafts, validation and persistence
     ExercisePickerView.swift       Search by name or muscle; mark already-added exercises
@@ -27,15 +29,31 @@ OverLoad/
     LoadCoachViewModel.swift       Model-to-engine adapter (completed sessions only)
     LoadCoachView.swift            Exercise suggestions, badges and reasons
   Features/TrainingPath/
-    TrainingPathView.swift         TODO placeholder; Training Path team owns logic
+    TrainingPathTypes.swift        Profile inputs, path/level/phase/workout value types
+    TrainingPathConfig.swift       Tunable progression constants
+    ExerciseCatalog.swift          Equipment and variation ladders for seeded exercises
+    TrainingPathService.swift      Deterministic personalized path generation
+    ProgressionService.swift       Phase weeks, completion rate, advance/repeat decision
+    ExerciseUnlockService.swift    Success streaks and variation unlocks
+    TrainingPathModels.swift       TrainingProfile, TrainingProgress, ExerciseProgress
+    TrainingProgressRepository.swift  Persistence, idempotent sync, owned templates
+    TrainingPathViewModel.swift    Setup draft and dashboard builder
+    TrainingPathView.swift         Setup or dashboard; triggers sync
+    TrainingSetupView.swift        Goal, experience, availability, equipment, focus
+    TrainingDashboardView.swift    Level, phase, week, completion, streaks, unlocks
+    TrainingPathPreviewData.swift  Isolated preview data
   Shared/
-    SetRow.swift                   Reps/weight editor
+    SetRow.swift                   Reps/weight editor, previous-value shortcut, completion check
     StatCard.swift                 Summary metric
     CoachSuggestionView.swift     Inline suggestion and status
   Assets.xcassets/
 OverLoadTests/LoadCoachEngineTests.swift
 OverLoadTests/WorkoutPersistenceTests.swift
 OverLoadTests/WorkoutTemplateTests.swift
+OverLoadTests/WorkoutCompletionTests.swift
+OverLoadTests/TrainingPathEngineTests.swift
+OverLoadTests/TrainingPathPersistenceTests.swift
+OverLoadTests/ExerciseLibraryTests.swift
 .github/workflows/ci.yml
 ```
 
@@ -51,7 +69,7 @@ OverLoadTests/WorkoutTemplateTests.swift
 
 Users log only reps and weight. Do not add RPE, effort, or rating fields. Zero pounds represents bodyweight; volume is external load × reps, so bodyweight sets contribute zero. Exercise deletion is not exposed.
 
-Draft workouts live in an `@Observable` view model, not SwiftData. Finish validates and saves a complete session; cancel discards the draft. Unsaved drafts do not survive app termination. Draft set fields preserve raw text so blank/invalid input blocks saving; reps and weight remain the only logged values. Removing an exercise only changes the draft, never the exercise library or history. Never put business rules in views. Every custom view has an in-memory-data preview.
+Draft workouts live in an `@Observable` view model, not SwiftData. Finish validates and saves a complete session; cancel discards the draft. Unsaved drafts do not survive app termination. Draft set fields preserve raw text so blank/invalid input blocks checking a set complete; reps and weight remain the only logged values. Removing an exercise only changes the draft, never the exercise library or history. Never put business rules in views. Every custom view has an in-memory-data preview.
 
 ## Load Coach rules
 
@@ -63,8 +81,21 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 - Every set reaches at least 12 reps: add 5 lb and target 8 reps.
 - Otherwise hold the top-set weight and target one more rep, clamped to 8–12.
 - Plateau: each session's best weight × reps fails to improve over its predecessor across the last 3 sessions.
-- Two consecutive overlapping plateau windows (at least 4 sessions), or top sets below 8 reps twice: deload 10%, round to nearest 5 lb (ties away from zero), target 8 reps.
+- Two consecutive overlapping plateau windows (at least 4 sessions), or top sets below 8 reps twice: deload 10%, round to nearest 5 lb (ties away from zero), target 8 reps. The rounded target never exceeds the previous load. User-facing reasons state the actual reduction in pounds (after rounding), or explain when rounding gives no reduction; percentages stay in the configuration.
 - Precedence: Deload → Plateau → Progress → Hold. Top set means heaviest weight, ties resolved by highest reps. Suggestions are advisory; they do not modify logged sets. No-history suggestions are starting placeholders, not personalized load prescriptions.
+
+## Training Path rules
+
+`TrainingPathConfig` centralizes starter constants: 4-week phases, 1 recovery week, 80% advance threshold, 3-hit unlock streak, 2–5 days per week, levels Foundation/Development/Performance, 2 phases per level for beginners and 1 for intermediates, sets × reps by goal (strength 4×6, muscle 3×10, general 3×12; level 1 uses one set fewer and each later level adds one). These are placeholders for the Training Path team to tune.
+
+The pure services import Foundation only. Training Path reads saved `WorkoutSession`s (the same records Load Coach reads) and never modifies sessions, sets or library exercises. Shared models gain no fields; the three Training Path models are separate schema entities.
+
+- Profile: goal, experience, days per week, equipment and focus. Bodyweight is always available. Sessions saved before the profile's creation date are ignored.
+- Path: full-body Day A/B under 4 days per week, Upper/Lower at 4+. Movement slots whose exercises need missing equipment are left out.
+- Completion: each training week's rate is min(1, sessions saved ÷ days per week); the phase rate is the average of its 4 weeks. Recovery-week sessions don't count. At least 80% advances, otherwise the phase repeats. The decision takes effect after the recovery week, and ended phases are caught up in order. After the last phase the path is complete.
+- Unlocks: variation ladders use only the original 15 curated exercises (Leg Press → Squat, Hip Thrust → Romanian Deadlift → Deadlift, Lat Pulldown → Pull-up; the rest are single-tier). A target is met when at least the planned set count reaches the target reps; weight is left to Load Coach. A hit adds one to the streak and a miss resets it. Three hits unlock the next tier the user's equipment allows and restart the streak. Unlocks never decrease. An exercise missing from a session doesn't count as a hit or a miss.
+- Idempotency: `TrainingProgressRepository.sync` records each processed session ID, so repeated syncs never inflate streaks.
+- Templates: Training Path creates and owns “Training Path · …” workout templates for the current phase. It rewrites them only when the plan changes (new level or unlock). Changing the plan restarts at Level 1 and keeps unlocks.
 
 ## Validation
 
@@ -77,16 +108,28 @@ xcodebuild test -project OverLoad.xcodeproj -scheme OverLoad \
 
 Use an installed iPhone simulator (iOS 17+); substitute its name if needed. CI selects an available iPhone automatically and runs the Swift Testing target under the required `build` job. Keep that check enabled.
 
+## Exercise library
+
+`ExerciseLibrary.definitions` contains 82 strength exercises across machines, cables, dumbbells, barbells and bodyweight. Equipment is catalog metadata matched by normalized name; the shared SwiftData Exercise model is unchanged. The picker combines equipment filters with name/muscle/equipment search. Original exercise names stay stable so Training Path ladders and saved references continue to work.
+
+`seedMissing(in:)` runs on container setup, inserting missing catalog names without replacing existing IDs, names, muscles, custom exercises, sessions or templates. Name matching is case-insensitive and trims whitespace; repeated launches do not add duplicates. Catalog expansion applies to existing stores as well as fresh installs. Training Path continues using its curated ladder subset; manual workout templates can use the full library.
+
 ## Reusable workouts and timing
 
 Workout → Create Workout builds a reusable named routine such as Pull. The editor manages exercise order, planned sets (1–10), and target reps (1–100) without mutating saved models until Save. Cancel leaves the template unchanged.
 
-Start copies the template into a session draft. Planned rows have blank reps/weight; the target is a placeholder and the last saved session for each exercise supplies a previous-set reference. Users must fill every row or remove skipped sets before Finish. Actual logging never modifies the template. Empty workouts remain available.
+Start copies the template into a session draft. Planned rows have blank reps/weight; the target is a placeholder and the last saved session for each exercise supplies a previous-set reference. Users fill reps/weight and explicitly check performed sets. Finish requires at least one completed set and saves only checked rows; finishing with unchecked rows requires confirmation. Actual logging never modifies the template. Empty workouts remain available.
 
 Elapsed time uses the difference between start and current Date, so backgrounding does not pause the clock. Finish snapshots the name, actual sets, and elapsed seconds into history. Existing sessions retain “Workout” and an unknown duration (shown as “Not recorded”); new schema fields have defaults or are optional. Saved names and duration survive template edits/deletion. Drafts/timers do not survive process termination.
 
+## Active workout completion
+
+`DraftSet.isCompleted` is draft-only UI state, not a persisted rating or a change to the shared schema. Only valid reps/weight can be checked. Editing either field clears completion; copying previous values also leaves the row unchecked. Previous values are stored as typed draft metadata alongside the display reference.
+
+The view model derives completed-set count, pending sets, and completed volume. The active layout groups timer/progress into one panel and shows Set/Reps/Weight/Done column labels once per exercise. Completed rows keep their checkmark and green set number without repeating status text. Template and exercise deletion live in options menus to keep primary actions clear. The screen shows overall/per-exercise progress and a pinned Finish action. Unchecked rows, even with valid numbers, never enter History or Load Coach. The Finish confirmation explains skipped rows; users can return to logging instead. New sets start unchecked even when values are copied from the last set.
+
 ## Collaboration
 
-Work toward `dev` on a feature branch. Keep building and committing; open a PR only when the user says the work is ready. Then let CI pass before merging into `dev`, and use a separate PR to promote to `main`. Load Coach and Training Path teams own their feature folders; coordinate changes to shared models, persistence, workout and history. Do not implement Training Path logic in this scaffold.
+Work toward `dev` on a feature branch. Keep building and committing; open a PR only when the user says the work is ready. Then let CI pass before merging into `dev`, and use a separate PR to promote to `main`. Load Coach and Training Path teams own their feature folders; coordinate changes to shared models, persistence, workout and history. Training Path logic stays in `Features/TrainingPath/` and follows the rules above.
 
 Commit sources, assets, project configuration, and shared schemes. Keep build output, personal Xcode settings, and secrets out of Git. Preserve unrelated user changes.

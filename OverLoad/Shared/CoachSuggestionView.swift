@@ -37,6 +37,6 @@ struct CoachSuggestionView: View {
         CoachSuggestionView(suggestion: Suggestion(weight: 135, reps: 11, status: .plateau,
                                                   reason: "Best set volume has not increased over three sessions."))
         CoachSuggestionView(suggestion: Suggestion(weight: 205, reps: 8, status: .deload,
-                                                  reason: "Top set below 8 reps twice; reduce load 10%."))
+                                                  reason: "Top set below 8 reps twice; reduce by 20 lb."))
     }.padding().modelContainer(SampleData.preview())
 }

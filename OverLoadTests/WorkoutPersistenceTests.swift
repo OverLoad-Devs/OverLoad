@@ -8,7 +8,7 @@ import Testing
         let container = try AppPersistence.makeContainer(inMemory: true)
         let context = container.mainContext
         let exercises = try context.fetch(FetchDescriptor<Exercise>())
-        #expect(exercises.count == 15)
+        #expect(exercises.count == ExerciseLibrary.definitions.count)
         let exercise = try #require(exercises.first)
         let model = WorkoutViewModel()
         model.start()
@@ -16,6 +16,7 @@ import Testing
         model.add(exercise)
         #expect(model.exercises.count == 1)
         model.addSet(to: exercise.id, suggestion: Suggestion(weight: 95, reps: 10, status: .hold, reason: "Test"))
+        model.exercises[0].sets[0].toggleCompletion()
         model.finish(context: context)
         #expect(!model.isActive)
         let sessions = try context.fetch(FetchDescriptor<WorkoutSession>())
@@ -29,7 +30,7 @@ import Testing
         context.delete(session)
         try context.save()
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 15)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == ExerciseLibrary.definitions.count)
     }
 
     @Test func invalidDraftDoesNotSaveAndCancelDiscards() throws {
@@ -92,11 +93,12 @@ import Testing
         model.exercises[0].sets[0].weightText = ""
         #expect(!model.canSave)
         model.exercises[0].sets[0].weightText = "95"
+        model.exercises[0].sets[0].toggleCompletion()
         #expect(model.canSave)
         model.finish(context: context)
         #expect(model.lastSavedSummary?.setCount == 1)
         #expect(model.lastSavedSummary?.volume == 950)
-        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 15)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == ExerciseLibrary.definitions.count)
         let session = try #require(context.fetch(FetchDescriptor<WorkoutSession>()).first)
         #expect(session.sets.first?.exercise.id == second.id)
         model.start()
