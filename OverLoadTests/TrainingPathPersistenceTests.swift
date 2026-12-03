@@ -27,7 +27,9 @@ import Testing
     }
 
     @Test func repeatedSyncProcessesEachSessionOnce() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try repository.createPath(profile, now: start)
         try log("Leg Press", reps: 10, onDay: 1, context: context)
@@ -37,7 +39,9 @@ import Testing
     }
 
     @Test func sessionsBeforeThePathStartAreIgnored() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try log("Leg Press", reps: 10, onDay: -1, context: context)
         try repository.createPath(profile, now: start)
@@ -46,7 +50,9 @@ import Testing
     }
 
     @Test func threeHitsUnlockVariationAndUpdateOwnedTemplates() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try repository.createPath(profile, now: start)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutTemplate>()) == 2)
@@ -69,7 +75,9 @@ import Testing
     }
 
     @Test func highCompletionAdvancesAfterRecoveryWeek() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try repository.createPath(profile, now: start)
         for offset in [0.5, 2, 4, 7, 9, 11, 14, 16, 18, 21, 23, 25] {
@@ -78,26 +86,32 @@ import Testing
         try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(30 * day))
         #expect(try repository.progress()?.phaseIndex == 0)   // still in recovery week
         try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(36 * day))
-        let progress = try #require(repository.progress())
+        let savedProgress = try repository.progress()
+        let progress = try #require(savedProgress)
         #expect(progress.phaseIndex == 1)
         #expect(progress.attempt == 1)
         #expect(progress.lastDecision == .advance)
     }
 
     @Test func lowCompletionRepeatsPhase() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try repository.createPath(profile, now: start)
         for offset in [0.5, 7, 14, 21] { try log("Bench Press", reps: 10, onDay: offset, context: context) }
         try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(36 * day))
-        let progress = try #require(repository.progress())
+        let savedProgress = try repository.progress()
+        let progress = try #require(savedProgress)
         #expect(progress.phaseIndex == 0)
         #expect(progress.attempt == 2)
         #expect(progress.lastDecision == .repeatPhase)
     }
 
     @Test func changingPlanKeepsUnlocksAndReusesTemplates() throws {
-        let context = try AppPersistence.makeContainer(inMemory: true).mainContext
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         try repository.createPath(profile, now: start)
         for offset in [1.0, 2, 3] { try log("Leg Press", reps: 10, onDay: offset, context: context) }
@@ -117,13 +131,17 @@ import Testing
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("workouts.store")
         try autoreleasepool {
-            let context = try AppPersistence.makeContainer(storeURL: url).mainContext
+            let container = try AppPersistence.makeContainer(storeURL: url)
+            defer { withExtendedLifetime(container) {} }
+            let context = container.mainContext
             let repository = TrainingProgressRepository(context: context)
             try repository.createPath(profile, now: start)
             try log("Leg Press", reps: 10, onDay: 1, context: context)
             try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(2 * day))
         }
-        let context = try AppPersistence.makeContainer(storeURL: url).mainContext
+        let container = try AppPersistence.makeContainer(storeURL: url)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
         let repository = TrainingProgressRepository(context: context)
         #expect(try repository.profile()?.input == profile)
         #expect(try repository.exerciseProgress()["squat"]?.streak == 1)
