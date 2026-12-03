@@ -27,7 +27,19 @@ OverLoad/
     LoadCoachViewModel.swift       Model-to-engine adapter (completed sessions only)
     LoadCoachView.swift            Exercise suggestions, badges and reasons
   Features/TrainingPath/
-    TrainingPathView.swift         TODO placeholder; Training Path team owns logic
+    TrainingPathTypes.swift        Profile inputs, path/level/phase/workout value types
+    TrainingPathConfig.swift       Tunable progression constants
+    ExerciseCatalog.swift          Equipment and variation ladders for seeded exercises
+    TrainingPathService.swift      Deterministic personalized path generation
+    ProgressionService.swift       Phase weeks, completion rate, advance/repeat decision
+    ExerciseUnlockService.swift    Success streaks and variation unlocks
+    TrainingPathModels.swift       TrainingProfile, TrainingProgress, ExerciseProgress
+    TrainingProgressRepository.swift  Persistence, idempotent sync, owned templates
+    TrainingPathViewModel.swift    Setup draft and dashboard builder
+    TrainingPathView.swift         Setup or dashboard; triggers sync
+    TrainingSetupView.swift        Goal, experience, availability, equipment, focus
+    TrainingDashboardView.swift    Level, phase, week, completion, streaks, unlocks
+    TrainingPathPreviewData.swift  Isolated preview data
   Shared/
     SetRow.swift                   Reps/weight editor
     StatCard.swift                 Summary metric
@@ -36,6 +48,8 @@ OverLoad/
 OverLoadTests/LoadCoachEngineTests.swift
 OverLoadTests/WorkoutPersistenceTests.swift
 OverLoadTests/WorkoutTemplateTests.swift
+OverLoadTests/TrainingPathEngineTests.swift
+OverLoadTests/TrainingPathPersistenceTests.swift
 .github/workflows/ci.yml
 ```
 
@@ -66,6 +80,19 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 - Two consecutive overlapping plateau windows (at least 4 sessions), or top sets below 8 reps twice: deload 10%, round to nearest 5 lb (ties away from zero), target 8 reps.
 - Precedence: Deload → Plateau → Progress → Hold. Top set means heaviest weight, ties resolved by highest reps. Suggestions are advisory; they do not modify logged sets. No-history suggestions are starting placeholders, not personalized load prescriptions.
 
+## Training Path rules
+
+`TrainingPathConfig` centralizes starter constants: 4-week phases, 1 recovery week, 80% advance threshold, 3-hit unlock streak, 2–5 days per week, levels Foundation/Development/Performance, 2 phases per level for beginners and 1 for intermediates, sets × reps by goal (strength 4×6, muscle 3×10, general 3×12; level 1 uses one set fewer and each later level adds one). These are placeholders for the Training Path team to tune.
+
+The pure services import Foundation only. Training Path reads saved `WorkoutSession`s (the same records Load Coach reads) and never modifies sessions, sets or library exercises. Shared models gain no fields; the three Training Path models are separate schema entities.
+
+- Profile: goal, experience, days per week, equipment and focus. Bodyweight is always available. Sessions saved before the profile's creation date are ignored.
+- Path: full-body Day A/B under 4 days per week, Upper/Lower at 4+. Movement slots whose exercises need missing equipment are left out.
+- Completion: each training week's rate is min(1, sessions saved ÷ days per week); the phase rate is the average of its 4 weeks. Recovery-week sessions don't count. At least 80% advances, otherwise the phase repeats. The decision takes effect after the recovery week, and ended phases are caught up in order. After the last phase the path is complete.
+- Unlocks: variation ladders use only the 15 seeded exercises (Leg Press → Squat, Hip Thrust → Romanian Deadlift → Deadlift, Lat Pulldown → Pull-up; the rest are single-tier). A target is met when at least the planned set count reaches the target reps; weight is left to Load Coach. A hit adds one to the streak and a miss resets it. Three hits unlock the next tier the user's equipment allows and restart the streak. Unlocks never decrease. An exercise missing from a session doesn't count as a hit or a miss.
+- Idempotency: `TrainingProgressRepository.sync` records each processed session ID, so repeated syncs never inflate streaks.
+- Templates: Training Path creates and owns “Training Path · …” workout templates for the current phase. It rewrites them only when the plan changes (new level or unlock). Changing the plan restarts at Level 1 and keeps unlocks.
+
 ## Validation
 
 ```sh
@@ -87,6 +114,6 @@ Elapsed time uses the difference between start and current Date, so backgroundin
 
 ## Collaboration
 
-Work toward `dev` on a feature branch. Keep building and committing; open a PR only when the user says the work is ready. Then let CI pass before merging into `dev`, and use a separate PR to promote to `main`. Load Coach and Training Path teams own their feature folders; coordinate changes to shared models, persistence, workout and history. Do not implement Training Path logic in this scaffold.
+Work toward `dev` on a feature branch. Keep building and committing; open a PR only when the user says the work is ready. Then let CI pass before merging into `dev`, and use a separate PR to promote to `main`. Load Coach and Training Path teams own their feature folders; coordinate changes to shared models, persistence, workout and history. Training Path logic stays in `Features/TrainingPath/` and follows the rules above.
 
 Commit sources, assets, project configuration, and shared schemes. Keep build output, personal Xcode settings, and secrets out of Git. Preserve unrelated user changes.
