@@ -28,7 +28,7 @@ import Testing
     @Test func freshStoreHasNoDemoWorkoutsOrTemplates() throws {
         let container = try AppPersistence.makeContainer(inMemory: true)
         let context = container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 15)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == ExerciseLibrary.definitions.count)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSession>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutTemplate>()) == 0)
@@ -53,6 +53,7 @@ import Testing
             for setIndex in model.exercises[exerciseIndex].sets.indices {
                 model.exercises[exerciseIndex].sets[setIndex].reps = 10
                 model.exercises[exerciseIndex].sets[setIndex].weight = 50
+                model.exercises[exerciseIndex].sets[setIndex].toggleCompletion()
             }
         }
         #expect(model.canSave)
@@ -88,7 +89,7 @@ import Testing
         WorkoutViewModel().deleteTemplate(template, context: context)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutTemplateExercise>()) == originalEntryCount - 4)
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSession>()) == originalSessionCount)
-        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 15)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == ExerciseLibrary.definitions.count)
     }
 
     @Test func templatePersistsAcrossContainerRecreation() throws {

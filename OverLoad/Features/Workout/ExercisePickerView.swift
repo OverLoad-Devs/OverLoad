@@ -5,39 +5,55 @@ struct ExercisePickerView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
+    @State private var equipment: ExerciseEquipment?
+
+    private var filteredExercises: [Exercise] {
+        WorkoutViewModel.matchingExercises(exercises, search: search, equipment: equipment)
+    }
     let selectedIDs: Set<UUID>
     let onSelect: (Exercise) -> Void
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(WorkoutViewModel.matchingExercises(exercises, search: search)) { exercise in
-                    Button {
-                        onSelect(exercise)
-                        dismiss()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(exercise.name).foregroundStyle(.primary)
-                                Text(exercise.primary.rawValue.capitalized)
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if selectedIDs.contains(exercise.id) {
-                                Label("Added", systemImage: "checkmark.circle.fill").font(.caption)
-                            } else {
-                                Image(systemName: "plus.circle")
-                            }
-                        }.padding(.vertical, 4)
-                    }.disabled(selectedIDs.contains(exercise.id))
+                Section {
+                    Picker("Equipment", selection: $equipment) {
+                        Text("All equipment").tag(nil as ExerciseEquipment?)
+                        ForEach(ExerciseEquipment.allCases) { category in
+                            Text(category.title).tag(Optional(category))
+                        }
+                    }.pickerStyle(.menu)
+                }
+                Section("\(filteredExercises.count) exercises") {
+                    ForEach(filteredExercises) { exercise in
+                        Button {
+                            onSelect(exercise)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(exercise.name).foregroundStyle(.primary)
+                                    Text([exercise.primary.rawValue.capitalized,
+                                          ExerciseLibrary.equipment(for: exercise.name)?.title]
+                                        .compactMap { $0 }.joined(separator: " · "))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if selectedIDs.contains(exercise.id) {
+                                    Label("Added", systemImage: "checkmark.circle.fill").font(.caption)
+                                } else {
+                                    Image(systemName: "plus.circle")
+                                }
+                            }.padding(.vertical, 4)
+                        }.disabled(selectedIDs.contains(exercise.id))
+                    }
+                    if filteredExercises.isEmpty {
+                        ContentUnavailableView.search(text: search)
+                            .listRowBackground(Color.clear)
+                    }
                 }
             }
-            .overlay {
-                if WorkoutViewModel.matchingExercises(exercises, search: search).isEmpty {
-                    ContentUnavailableView.search(text: search)
-                }
-            }
-            .searchable(text: $search, prompt: "Exercise or muscle group")
+            .searchable(text: $search, prompt: "Exercise, muscle, or equipment")
             .navigationTitle("Pick Exercise")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
         }

@@ -4,8 +4,15 @@ import SwiftData
 
 struct DraftSet: Identifiable {
     let id = UUID()
-    var repsText: String
-    var weightText: String
+    var repsText: String {
+        didSet { if repsText != oldValue { isCompleted = false } }
+    }
+    var weightText: String {
+        didSet { if weightText != oldValue { isCompleted = false } }
+    }
+    private(set) var isCompleted = false
+    var previousReps: Int?
+    var previousWeight: Double?
     var previous: String?
     var targetReps: Int?
 
@@ -25,6 +32,23 @@ struct DraftSet: Identifiable {
         if reps <= 0 { return "Enter a whole number of reps greater than zero." }
         if !weight.isFinite || weight < 0 { return "Enter a weight of zero or more pounds." }
         return nil
+    }
+
+    var canUsePrevious: Bool {
+        guard let previousReps, let previousWeight else { return false }
+        return previousReps > 0 && previousWeight.isFinite && previousWeight >= 0
+    }
+
+    mutating func usePrevious() {
+        guard canUsePrevious, let previousReps, let previousWeight else { return }
+        reps = previousReps
+        weight = previousWeight
+        isCompleted = false
+    }
+
+    mutating func toggleCompletion() {
+        if isCompleted { isCompleted = false }
+        else if validationMessage == nil { isCompleted = true }
     }
 
     init(reps: Int = 8, weight: Double = 0) {
@@ -47,6 +71,7 @@ struct DraftExercise: Identifiable {
     var id: UUID { exercise.id }
     let exercise: Exercise
     var sets: [DraftSet] = []
+    var completedSetCount: Int { sets.filter(\.isCompleted).count }
 }
 
 struct SavedWorkoutSummary {
@@ -63,9 +88,14 @@ struct SavedWorkoutSummary {
     var errorMessage: String?
     private(set) var lastSavedSummary: SavedWorkoutSummary?
     var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+    var completedSetCount: Int { exercises.reduce(0) { $0 + $1.completedSetCount } }
+    var hasPendingSets: Bool { completedSetCount < setCount }
+    var completedVolume: Double {
+        exercises.flatMap(\.sets).filter(\.isCompleted).reduce(0) { $0 + Double($1.reps) * $1.weight }
+    }
     var isActive: Bool { startedAt != nil }
     var canSave: Bool {
-        isActive && setCount > 0 && exercises.flatMap(\.sets).allSatisfy { $0.validationMessage == nil }
+        isActive && completedSetCount > 0 && exercises.flatMap(\.sets).filter(\.isCompleted).allSatisfy { $0.validationMessage == nil }
     }
 
     func start(at date: Date = .now) {
@@ -89,6 +119,8 @@ struct SavedWorkoutSummary {
                 if index < previousSets.count {
                     let previous = previousSets[index]
                     set.previous = "\(previous.reps) reps × \(previous.weight.formatted()) lb"
+                    set.previousReps = previous.reps
+                    set.previousWeight = previous.weight
                 }
                 return set
             }
@@ -115,12 +147,16 @@ struct SavedWorkoutSummary {
         errorMessage = nil
     }
 
-    static func matchingExercises(_ exercises: [Exercise], search: String) -> [Exercise] {
+    static func matchingExercises(_ exercises: [Exercise], search: String,
+                                  equipment: ExerciseEquipment? = nil) -> [Exercise] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return exercises }
-        return exercises.filter {
-            $0.name.localizedStandardContains(query) || $0.primary.rawValue.localizedStandardContains(query)
-                || $0.secondary.contains { $0.rawValue.localizedStandardContains(query) }
+        return exercises.filter { exercise in
+            let category = ExerciseLibrary.equipment(for: exercise.name)
+            guard equipment == nil || category == equipment else { return false }
+            return query.isEmpty || exercise.name.localizedStandardContains(query)
+                || exercise.primary.rawValue.localizedStandardContains(query)
+                || exercise.secondary.contains { $0.rawValue.localizedStandardContains(query) }
+                || (category?.title.localizedStandardContains(query) ?? false)
         }
     }
 
@@ -135,8 +171,12 @@ struct SavedWorkoutSummary {
                                                weight: previous?.weight ?? suggestion.weight))
     }
     func finish(context: ModelContext, at endDate: Date = .now) {
-        guard let startedAt, setCount > 0 else { return }
-        let allSets = exercises.flatMap(\.sets)
+        guard let startedAt else { return }
+        guard completedSetCount > 0 else {
+            errorMessage = "Enter reps and weight, then check off at least one completed set."
+            return
+        }
+        let allSets = exercises.flatMap(\.sets).filter(\.isCompleted)
         guard allSets.allSatisfy({ $0.validationMessage == nil }) else {
             errorMessage = "Enter positive reps and a nonnegative weight for every set."
             return
@@ -146,7 +186,7 @@ struct SavedWorkoutSummary {
         context.insert(session)
         var order = 0
         for entry in exercises {
-            for draft in entry.sets {
+            for draft in entry.sets where draft.isCompleted {
                 session.sets.append(WorkoutSet(exercise: entry.exercise, reps: draft.reps,
                                               weight: draft.weight, orderIndex: order))
                 order += 1
