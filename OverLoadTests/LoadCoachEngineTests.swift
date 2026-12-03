@@ -66,4 +66,22 @@ struct LoadCoachEngineTests {
     @Test func plateauOverridesProgress() {
         #expect(LoadCoachEngine.suggestNext(history: [session(12), session(12), session(12)]).status == .plateau)
     }
+    @Test(arguments: [(65.0, 5.0), (225.0, 20.0), (125.0, 10.0)])
+    func deloadExplainsActualPoundChange(weight: Double, reduction: Double) {
+        let result = LoadCoachEngine.suggestNext(history: [session(7, weight), session(6, weight)])
+        #expect(result.reason.contains("reduce by \(reduction.formatted()) lb"))
+        #expect(!result.reason.contains("%"))
+        #expect(result.weight == weight - reduction)
+        let plateau = LoadCoachEngine.suggestNext(history: Array(repeating: session(10, weight), count: 4))
+        #expect(plateau.reason.contains("reduce by \(reduction.formatted()) lb"))
+    }
+
+    @Test(arguments: [0.0, 3.0, 10.0])
+    func deloadNeverSuggestsAnIncreaseOrMisleadingReduction(weight: Double) {
+        let result = LoadCoachEngine.suggestNext(history: [session(7, weight), session(6, weight)])
+        #expect(result.weight <= weight)
+        #expect(result.reason.contains("rounding gives no reduction"))
+        #expect(!result.reason.contains("reduce by 0"))
+    }
+
 }

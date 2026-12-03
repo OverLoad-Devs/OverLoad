@@ -1,6 +1,6 @@
 import Foundation
 
-/// Equipment and variation ladders for the 15 seeded library exercises, matched by name.
+/// Equipment and variation ladders for the original 15 progression-ladder exercises, matched by name.
 enum ExerciseCatalog {
     static let equipment: [String: TrainingEquipment] = [
         "Bench Press": .barbell, "Squat": .barbell, "Deadlift": .barbell, "Overhead Press": .barbell,

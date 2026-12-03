@@ -3,21 +3,7 @@ import SwiftData
 
 @MainActor enum SampleData {
     static func exercises() -> [Exercise] {
-        [Exercise(name: "Bench Press", primary: .chest, secondary: [.triceps, .shoulders]),
-         Exercise(name: "Squat", primary: .quads, secondary: [.glutes, .core]),
-         Exercise(name: "Deadlift", primary: .hamstrings, secondary: [.glutes, .back]),
-         Exercise(name: "Overhead Press", primary: .shoulders, secondary: [.triceps]),
-         Exercise(name: "Barbell Row", primary: .back, secondary: [.biceps]),
-         Exercise(name: "Pull-up", primary: .back, secondary: [.biceps]),
-         Exercise(name: "Lat Pulldown", primary: .back, secondary: [.biceps]),
-         Exercise(name: "Dumbbell Curl", primary: .biceps),
-         Exercise(name: "Triceps Pushdown", primary: .triceps),
-         Exercise(name: "Leg Press", primary: .quads, secondary: [.glutes]),
-         Exercise(name: "Romanian Deadlift", primary: .hamstrings, secondary: [.glutes]),
-         Exercise(name: "Hip Thrust", primary: .glutes),
-         Exercise(name: "Calf Raise", primary: .calves),
-         Exercise(name: "Lateral Raise", primary: .shoulders),
-         Exercise(name: "Cable Crunch", primary: .core)]
+        ExerciseLibrary.definitions.map { Exercise(name: $0.name, primary: $0.primary, secondary: $0.secondary) }
     }
 
     static func preview() -> ModelContainer {

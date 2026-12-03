@@ -17,10 +17,7 @@ import SwiftData
         }
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = container.mainContext
-        if try context.fetchCount(FetchDescriptor<Exercise>()) == 0 {
-            for exercise in SampleData.exercises() { context.insert(exercise) }
-            try context.save()
-        }
+        try ExerciseLibrary.seedMissing(in: context)
         return container
     }
 }
