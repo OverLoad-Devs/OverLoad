@@ -5,7 +5,7 @@ struct TrainingDashboardView: View {
     let dashboard: TrainingDashboard
 
     var body: some View {
-        List {
+        AppList {
             Section {
                 HStack(spacing: 12) {
                     StatCard(title: "Level \(dashboard.levelNumber) of \(dashboard.levelCount)", value: dashboard.levelName)
@@ -28,9 +28,9 @@ struct TrainingDashboardView: View {
                     ProgressView(value: dashboard.milestoneProgress)
                         .accessibilityLabel("Path progress")
                         .accessibilityValue(TrainingPathViewModel.percent(dashboard.milestoneProgress))
-                    Text(dashboard.requirementText).font(.subheadline).foregroundStyle(.secondary)
+                    Text(dashboard.requirementText).font(.subheadline).foregroundStyle(AppTheme.secondaryText)
                     if let last = dashboard.lastResultText {
-                        Text(last).font(.caption).foregroundStyle(.secondary)
+                        Text(last).font(.caption).foregroundStyle(AppTheme.secondaryText)
                     }
                 }
                 .padding(.vertical, 4)
@@ -61,13 +61,13 @@ struct TrainingDashboardView: View {
                             Label(tier.name, systemImage: symbol(for: tier))
                                 .font(.subheadline)
                                 .fontWeight(tier.isActive ? .semibold : .regular)
-                                .foregroundStyle(tier.isAvailable ? Color.primary : Color.secondary)
+                                .foregroundStyle(tier.isAvailable ? AppTheme.text : AppTheme.secondaryText)
                                 .accessibilityLabel("\(tier.name), \(state(for: tier))")
                         }
                         if ladder.hasNextTier {
                             ProgressView(value: Double(ladder.streak), total: Double(ladder.streakGoal))
                         }
-                        Text(ladder.streakText).font(.caption).foregroundStyle(.secondary)
+                        Text(ladder.streakText).font(.caption).foregroundStyle(AppTheme.secondaryText)
                     }
                     .padding(.vertical, 2)
                 }

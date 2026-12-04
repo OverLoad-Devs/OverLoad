@@ -2,16 +2,17 @@ import SwiftUI
 import SwiftData
 
 struct SessionDetailView: View {
+    @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     let session: WorkoutSession
     var body: some View {
-        List {
+        AppList {
             Text(session.date, format: .dateTime.month().day().year().hour().minute())
             StatCard(title: "Duration", value: session.duration.map(WorkoutDuration.formatted) ?? "Not recorded")
-            StatCard(title: "Total volume", value: "\(HistoryViewModel.volume(session).formatted()) lb·reps")
+            StatCard(title: "Total volume", value: "\(unit.volume(HistoryViewModel.volume(session)))")
             ForEach(HistoryViewModel.groups(session)) { group in
                 Section(group.exercise.name) {
                     ForEach(group.sets) { set in
-                        Text("\(set.reps) reps × \(set.weight, specifier: "%g") lb")
+                        Text("\(set.reps) reps × \(unit.weight(set.weight))")
                     }
                 }
             }

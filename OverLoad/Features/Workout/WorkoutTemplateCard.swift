@@ -13,7 +13,7 @@ struct WorkoutTemplateCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(template.name).font(.title3.bold())
                     Text("\(template.exercises.count) exercises · \(template.plannedSetCount) sets")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(AppTheme.secondaryText)
                 }
                 Spacer()
                 Menu {
@@ -24,11 +24,11 @@ struct WorkoutTemplateCard: View {
                 .accessibilityLabel("More options for \(template.name)")
             }
             Text(template.orderedExercises.map { $0.exercise.name }.joined(separator: " · "))
-                .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                .font(.subheadline).foregroundStyle(AppTheme.secondaryText).lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
                 Button("Start", action: onStart)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(AccentButtonStyle())
                     .frame(minHeight: 44)
                 Button("Edit", action: onEdit)
                     .buttonStyle(.bordered)
@@ -47,6 +47,6 @@ struct WorkoutTemplateCard: View {
     for (index, exercise) in exercises.filter({ $0.primary == .back || $0.primary == .biceps }).prefix(4).enumerated() {
         template.exercises.append(WorkoutTemplateExercise(exercise: exercise, orderIndex: index))
     }
-    return List { WorkoutTemplateCard(template: template, onStart: {}, onEdit: {}, onDelete: {}) }
+    return AppList { WorkoutTemplateCard(template: template, onStart: {}, onEdit: {}, onDelete: {}) }
         .modelContainer(container)
 }

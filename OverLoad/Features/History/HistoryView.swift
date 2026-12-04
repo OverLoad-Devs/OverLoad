@@ -2,10 +2,12 @@ import SwiftUI
 import SwiftData
 
 struct HistoryView: View {
+    @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     var body: some View {
         NavigationStack {
-            List(sessions) { session in
+            AppList {
+                ForEach(sessions) { session in
                 NavigationLink {
                     SessionDetailView(session: session)
                 } label: {
@@ -13,12 +15,13 @@ struct HistoryView: View {
                         Text(session.name).font(.headline)
                         if let duration = session.duration {
                             Label(WorkoutDuration.formatted(duration), systemImage: "timer")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(AppTheme.secondaryText)
                         }
                         Text(session.date, format: .dateTime.month().day().year().hour().minute())
-                        Text("\(session.sets.count) sets · \(HistoryViewModel.volume(session), specifier: "%g") lb·reps")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text("\(session.sets.count) sets · \(unit.volume(HistoryViewModel.volume(session)))")
+                            .font(.caption).foregroundStyle(AppTheme.secondaryText)
                     }
+                }
                 }
             }.overlay {
                 if sessions.isEmpty {

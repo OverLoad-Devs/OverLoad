@@ -13,7 +13,7 @@ struct TemplateEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AppForm {
                 Section("Workout name") {
                     TextField("e.g. Pull", text: $model.name)
                 }
