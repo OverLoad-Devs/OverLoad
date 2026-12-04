@@ -6,10 +6,10 @@ struct StatCard: View {
     let value: String
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(AppTheme.secondaryText)
             Text(value).font(.title2.bold())
         }.frame(maxWidth: .infinity, alignment: .leading).padding()
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            .background(AppTheme.background, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

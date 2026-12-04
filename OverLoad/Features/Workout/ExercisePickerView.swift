@@ -15,7 +15,7 @@ struct ExercisePickerView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 Section {
                     Picker("Equipment", selection: $equipment) {
                         Text("All equipment").tag(nil as ExerciseEquipment?)
@@ -32,11 +32,11 @@ struct ExercisePickerView: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(exercise.name).foregroundStyle(.primary)
+                                    Text(exercise.name).foregroundStyle(AppTheme.text)
                                     Text([exercise.primary.rawValue.capitalized,
                                           ExerciseLibrary.equipment(for: exercise.name)?.title]
                                         .compactMap { $0 }.joined(separator: " · "))
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(AppTheme.secondaryText)
                                 }
                                 Spacer()
                                 if selectedIDs.contains(exercise.id) {

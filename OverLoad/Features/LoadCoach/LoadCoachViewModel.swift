@@ -10,4 +10,48 @@ enum LoadCoachViewModel {
         }
         return LoadCoachEngine.suggestNext(history: history)
     }
+    static func suggestion(for exercise: Exercise, workoutName: String, sessions: [WorkoutSession]) -> Suggestion {
+        let matching = sessions.filter { workoutKey($0.name) == workoutKey(workoutName) }
+        return suggestion(for: exercise, sessions: matching)
+    }
+
+    static func workoutKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    static func workoutReviews(sessions: [WorkoutSession]) -> [WorkoutCoachReview] {
+        let saved = sessions.filter { $0.sets.contains(where: validSet) }
+        let groups = Dictionary(grouping: saved) { workoutKey($0.name) }
+        return groups.compactMap { key, history -> WorkoutCoachReview? in
+            let ordered = history.sorted {
+                $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date
+            }
+            guard let last = ordered.last else { return nil }
+            let sets = last.sets.filter(validSet).sorted { $0.orderIndex < $1.orderIndex }
+            var seen = Set<UUID>()
+            let advice = sets.compactMap { set -> WorkoutExerciseAdvice? in
+                guard seen.insert(set.exercise.id).inserted else { return nil }
+                let sameExercise = sets.filter { $0.exercise.id == set.exercise.id }
+                let previousWeight = sameExercise.map(\.weight).max() ?? 0
+                return WorkoutExerciseAdvice(id: set.exercise.id, name: set.exercise.name,
+                                             previousWeight: previousWeight,
+                                             suggestion: suggestion(for: set.exercise, sessions: ordered))
+            }
+            let name = last.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return WorkoutCoachReview(id: key, name: name.isEmpty ? "Workout" : name,
+                                      lastDate: last.date, duration: last.duration, sessionCount: ordered.count,
+                                      setCount: sets.count,
+                                      volume: sets.reduce(0) { $0 + Double($1.reps) * $1.weight }, advice: advice)
+        }.sorted { $0.lastDate == $1.lastDate ? $0.id < $1.id : $0.lastDate > $1.lastDate }
+    }
+
+    static func templatesAwaitingReview(_ templates: [WorkoutTemplate], reviews: [WorkoutCoachReview]) -> [WorkoutTemplate] {
+        let reviewed = Set(reviews.map(\.id))
+        return templates.filter { !reviewed.contains(workoutKey($0.name)) }
+    }
+
+    private static func validSet(_ set: WorkoutSet) -> Bool {
+        set.reps > 0 && set.weight >= 0 && set.weight.isFinite
+    }
+
 }

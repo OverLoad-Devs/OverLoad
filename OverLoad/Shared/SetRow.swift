@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct SetRow: View {
+    @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     let number: Int
     var showsColumnLabels = true
     @Binding var set: DraftSet
@@ -13,10 +14,10 @@ struct SetRow: View {
             HStack(alignment: .center, spacing: 12) {
                 Text("\(number)")
                     .font(.callout.monospacedDigit())
-                    .foregroundStyle(set.isCompleted ? Color.green : Color.secondary)
+                    .foregroundStyle(set.isCompleted ? AppTheme.accentText : AppTheme.secondaryText)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 4) {
-                    if showsColumnLabels { Text("Reps").font(.caption).foregroundStyle(.secondary) }
+                    if showsColumnLabels { Text("Reps").font(.caption).foregroundStyle(AppTheme.secondaryText) }
                     TextField(set.targetReps.map(String.init) ?? "8", text: $set.repsText)
                         .multilineTextAlignment(.center).frame(minHeight: 44)
                         .keyboardType(.numberPad).focused($focusedField, equals: .reps)
@@ -24,11 +25,11 @@ struct SetRow: View {
                         .accessibilityLabel("Set \(number) reps")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    if showsColumnLabels { Text("Weight (lb)").font(.caption).foregroundStyle(.secondary) }
+                    if showsColumnLabels { Text("Weight (\(unit.symbol))").font(.caption).foregroundStyle(AppTheme.secondaryText) }
                     TextField("0", text: $set.weightText)
                         .multilineTextAlignment(.center).frame(minHeight: 44)
                         .keyboardType(.decimalPad).focused($focusedField, equals: .weight)
-                        .accessibilityLabel("Set \(number) weight in pounds")
+                        .accessibilityLabel("Set \(number) weight in \(unit.title)")
                 }
                 Button {
                     set.toggleCompletion()
@@ -36,7 +37,7 @@ struct SetRow: View {
                 } label: {
                     Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.title2)
-                        .foregroundStyle(set.isCompleted ? Color.green : Color.secondary)
+                        .foregroundStyle(set.isCompleted ? AppTheme.accentText : AppTheme.secondaryText)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.borderless)
@@ -46,7 +47,7 @@ struct SetRow: View {
             }.textFieldStyle(.roundedBorder)
             if let previous = set.previous {
                 HStack {
-                    Text("Previous: \(previous)").font(.caption).foregroundStyle(.secondary)
+                    Text("Previous: \(unit.coachText(previous))").font(.caption).foregroundStyle(AppTheme.secondaryText)
                     Spacer()
                     if set.canUsePrevious {
                         Button("Use previous") { set.usePrevious() }
@@ -61,6 +62,7 @@ struct SetRow: View {
                     .font(.caption).foregroundStyle(.red)
             }
         }.padding(.vertical, 2)
+        .onChange(of: unit, initial: true) { _, newUnit in set.changeUnit(to: newUnit) }
     }
 }
 
@@ -70,14 +72,15 @@ struct SetRow: View {
 }
 
 struct SetColumnHeader: View {
+    @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     var body: some View {
         HStack(spacing: 12) {
             Text("Set").frame(width: 24)
             Text("Reps").frame(maxWidth: .infinity)
-            Text("Weight (lb)").frame(maxWidth: .infinity)
+            Text("Weight (\(unit.symbol))").frame(maxWidth: .infinity)
             Text("Done").frame(width: 44)
         }
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.caption).foregroundStyle(AppTheme.secondaryText)
         .accessibilityHidden(true)
     }
 }

@@ -8,7 +8,7 @@ struct RootTabView: View {
             LoadCoachView().tabItem { Label("Load Coach", systemImage: "chart.line.uptrend.xyaxis") }
             TrainingPathView().tabItem { Label("Training Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
             HistoryView().tabItem { Label("History", systemImage: "clock") }
-        }
+        }.appTheme()
     }
 }
 

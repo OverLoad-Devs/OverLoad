@@ -8,8 +8,13 @@ struct DraftSet: Identifiable {
         didSet { if repsText != oldValue { isCompleted = false } }
     }
     var weightText: String {
-        didSet { if weightText != oldValue { isCompleted = false } }
+        didSet {
+            if weightText != oldValue { isCompleted = false }
+            convertedWeight = nil
+        }
     }
+    private var convertedWeight: Double?
+    private(set) var weightUnit = WeightUnit.pounds
     private(set) var isCompleted = false
     var previousReps: Int?
     var previousWeight: Double?
@@ -22,16 +27,29 @@ struct DraftSet: Identifiable {
     }
     var weight: Double {
         get {
+            if let convertedWeight { return convertedWeight }
             let normalized = weightText.trimmingCharacters(in: .whitespaces)
                 .replacingOccurrences(of: Locale.current.decimalSeparator ?? ".", with: ".")
-            return Double(normalized) ?? .nan
+            return weightUnit.pounds(from: Double(normalized) ?? .nan)
         }
-        set { weightText = String(newValue) }
+        set {
+            weightText = weightUnit.displayValue(newValue).formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+            convertedWeight = newValue
+        }
     }
     var validationMessage: String? {
         if reps <= 0 { return "Enter a whole number of reps greater than zero." }
-        if !weight.isFinite || weight < 0 { return "Enter a weight of zero or more pounds." }
+        if !weight.isFinite || weight < 0 { return "Enter a weight of zero or more." }
         return nil
+    }
+
+    mutating func changeUnit(to unit: WeightUnit) {
+        guard unit != weightUnit else { return }
+        let value = weight
+        let completed = isCompleted
+        weightUnit = unit
+        if value.isFinite { weight = value }
+        isCompleted = completed
     }
 
     var canUsePrevious: Bool {
@@ -107,7 +125,8 @@ struct SavedWorkoutSummary {
         workoutName = template.name
         exercises = template.orderedExercises.map { planned in
             let previousSession = sessions.filter { session in
-                session.sets.contains { $0.exercise.id == planned.exercise.id }
+                LoadCoachViewModel.workoutKey(session.name) == LoadCoachViewModel.workoutKey(template.name)
+                    && session.sets.contains { $0.exercise.id == planned.exercise.id }
             }.max { $0.date < $1.date }
             let previousSets = previousSession?.sets.filter { $0.exercise.id == planned.exercise.id }
                 .sorted { $0.orderIndex < $1.orderIndex } ?? []

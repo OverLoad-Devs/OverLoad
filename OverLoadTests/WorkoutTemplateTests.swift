@@ -16,7 +16,7 @@ import Testing
             template.exercises.append(WorkoutTemplateExercise(exercise: exercise, orderIndex: index))
         }
         let row = try #require(exercises.first { $0.name == "Barbell Row" })
-        let session = WorkoutSession(date: Date(timeIntervalSince1970: 1_700_000_000))
+        let session = WorkoutSession(date: Date(timeIntervalSince1970: 1_700_000_000), name: "Pull")
         context.insert(session)
         for index in 0..<3 {
             session.sets.append(WorkoutSet(exercise: row, reps: 10, weight: 135, orderIndex: index))

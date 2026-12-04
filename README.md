@@ -47,3 +47,18 @@ When adding an exercise, use **Equipment** to browse **Machines**, **Cables**, *
 Machine options include chest press, pec deck, shoulder press, machine rows, hack squat, leg press, leg extension, seated/lying leg curls, glute drive, calf raises, Smith machine variations, and ab crunch. All use the existing reps-and-pounds logging and Load Coach history.
 
 The expanded library is available in both the workout-template editor and active workouts. Training Path keeps its existing curated exercise ladders.
+
+## Workout coaching
+
+**Load Coach** reviews your saved workouts rather than showing every exercise in the catalog. Each workout gets a last-session recap, a short coaching summary, and key changes for next time. Expand **Full plan and reasons** for all exercise targets and their explanations.
+
+Targets are specific to each lift: a workout can include increases, steady loads, and lighter targets together. Reviews and inline workout hints use sessions saved under the same workout name. New routines ask you to log a session first; renaming a routine creates a new review group while keeping the old history.
+
+
+## Appearance
+
+The app defaults to Dark; Settings can follow your device’s light/dark setting, with warm white or charcoal backgrounds and a lime accent. Primary buttons have dark labels on lime; links and progress use a darker green in light mode for readability.
+
+## Settings
+
+Tap the gear in Workout or Load Coach to select **System**, **Light**, or **Dark** appearance and **Pounds** or **Kilograms**. Dark is the default; choices are remembered between launches. Units apply to set entry, previous weights, coaching targets, history, and volume. Switching units preserves saved weights and completed draft sets; editing a weight still requires rechecking the set. Converted targets may contain decimals.
