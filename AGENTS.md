@@ -93,7 +93,7 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 
 ## Workout-focused coaching
 
-Load Coach groups saved sessions by workout name and leads with one recap/review per workout, latest first, rather than listing the entire exercise catalog. Each review includes the last session’s sets, exercises, volume and duration; a deterministic narrative; the two highest-priority next-session actions; and an expandable complete plan with reasons. The per-exercise engine rules remain unchanged. Mixed workouts get individual increases/holds/reductions, never a blanket change to every lift.
+Load Coach groups saved sessions by workout name and leads with one recap/review per workout, latest first, rather than listing the entire exercise catalog. Each review includes the last session’s sets, exercises, volume and duration; a narrative grounded in logged sets; a recap of two key lifts; targets for every exercise under “Your next workout”; and expandable reasons. The per-exercise engine rules remain unchanged. Mixed workouts get individual increases/holds/reductions, never a blanket change to every lift.
 
 Only valid saved sets enter reviews. Exercises skipped in the latest session do not receive a failure recommendation. Unlogged templates show a first-session prompt without fabricated starting weights. Renaming a routine starts a new name-based review group; old sessions remain under their saved names. Same-named routines share a group. No new fields or schema migration are needed.
 
@@ -156,3 +156,5 @@ The app defaults to Dark; users can choose System or Light in Settings. Named co
 ## Settings and units
 
 Settings gear is available from Workout and Load Coach. AppStorage remembers System/Light/Dark appearance and pounds/kilograms. Apply preferredColorScheme at the window content and settings sheet. SwiftData, coach rules and draft weight calculations always use pounds. DraftSet converts editable text to/from the selected unit, retaining original numeric weight through display-only conversions so switching units does not round saved weights or clear completion. Editing text clears that retained value and completion. Previous values, coach copy, history and volume display use WeightUnit. Converted display values use at most two decimals; coach increments remain the configured pound-based rules. No schema change or destructive settings actions.
+
+Recap observations describe recorded top sets, repeated top-set results, rep drops at the same weight, or uniform sets reaching the progression target. They never infer fatigue, form, injury, or recovery. Lead with a low-rep deload when present; otherwise recognize a progression and then explain the highest-priority remaining adjustment. All weight amounts in recap copy pass through the selected-unit formatter.

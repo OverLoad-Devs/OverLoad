@@ -22,18 +22,18 @@ struct WorkoutCoachReviewCard: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 Text(review.headline).font(.headline)
-                Text(review.summary).font(.subheadline).foregroundStyle(AppTheme.secondaryText)
+                Text(unit.coachText(review.summary)).font(.subheadline).foregroundStyle(AppTheme.secondaryText)
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text("Next time").font(.caption.bold()).foregroundStyle(AppTheme.secondaryText)
-                ForEach(review.priorityAdvice) { advice in
+                Text("Your next workout").font(.caption.bold()).foregroundStyle(AppTheme.secondaryText)
+                ForEach(review.advice) { advice in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(advice.name).font(.subheadline.bold())
                         Text(unit.coachText(advice.action)).font(.subheadline)
                     }
                 }
             }
-            DisclosureGroup("Full plan and reasons") {
+            DisclosureGroup {
                 VStack(alignment: .leading, spacing: 16) {
                     ForEach(review.advice) { advice in
                         VStack(alignment: .leading, spacing: 4) {
@@ -42,11 +42,22 @@ struct WorkoutCoachReviewCard: View {
                             Text(unit.coachText(advice.suggestion.reason)).font(.caption).foregroundStyle(AppTheme.secondaryText)
                         }
                     }
-                    Text("Based on \(review.sessionCount) saved \(review.sessionCount == 1 ? "session" : "sessions") of this workout. Targets are suggestions; your logged sets are unchanged.")
+                    Text("Based on \(review.sessionCount) saved \(review.sessionCount == 1 ? "session" : "sessions") of this workout.")
                         .font(.caption).foregroundStyle(AppTheme.secondaryText)
-                }.padding(.top, 10)
-            }.font(.subheadline)
-        }.padding(.vertical, 8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+            } label: {
+                Text("Full plan and reasons")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline)
+        }
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
     }
 }
 
