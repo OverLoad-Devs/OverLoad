@@ -5,6 +5,7 @@ struct WorkoutExerciseAdvice: Identifiable {
     let name: String
     let previousWeight: Double
     let suggestion: Suggestion
+    var history: [[SetRecord]] = []
 
     var action: String {
         let target = "\(suggestion.weight.formatted()) lb × \(suggestion.reps) reps"
@@ -16,6 +17,41 @@ struct WorkoutExerciseAdvice: Identifiable {
         }
         return "Keep \(suggestion.weight.formatted()) lb; aim for \(suggestion.reps) reps"
     }
+    var nextStep: String {
+        let load = suggestion.weight == 0 ? "bodyweight" : "\(suggestion.weight.formatted()) lb"
+        if suggestion.weight > previousWeight {
+            return "Next time, try \(load) for \(suggestion.reps) reps."
+        }
+        if suggestion.weight < previousWeight {
+            return "Bring the weight down to \(load) and target \(suggestion.reps) reps next time."
+        }
+        return "Keep \(load) and aim for \(suggestion.reps) reps next time."
+    }
+
+    var observation: String {
+        guard let last = history.last, let top = topSet(last) else { return "Here’s your next target for \(name)." }
+        let load = top.weight == 0 ? "bodyweight" : "\(top.weight.formatted()) lb"
+        if suggestion.status == .progress, last.allSatisfy({ $0.weight == top.weight && $0.reps == top.reps }) {
+            return "You reached \(top.reps) reps on all \(last.count) \(name) \(last.count == 1 ? "set" : "sets") at \(load)."
+        }
+        if history.count >= 2, let previous = topSet(history[history.count - 2]),
+           previous.weight == top.weight, top.reps < previous.reps {
+            return "Your top \(name) set dropped from \(previous.reps) to \(top.reps) reps at \(load) across your last two workouts."
+        }
+        let matching = history.reversed().prefix { session in
+            guard let best = topSet(session) else { return false }
+            return best.weight == top.weight && best.reps == top.reps
+        }.count
+        if matching >= 3 {
+            return "Your top \(name) set has stayed at \(load) for \(top.reps) reps across your last \(matching) workouts."
+        }
+        return "Your top \(name) set was \(top.reps) reps at \(load)."
+    }
+
+    private func topSet(_ sets: [SetRecord]) -> SetRecord? {
+        sets.max { $0.weight == $1.weight ? $0.reps < $1.reps : $0.weight < $1.weight }
+    }
+
 }
 
 /// A workout-level explanation built from the existing per-exercise engine.
@@ -30,43 +66,27 @@ struct WorkoutCoachReview: Identifiable {
     let volume: Double
     let advice: [WorkoutExerciseAdvice]
 
+    private var recapAdvice: [WorkoutExerciseAdvice] {
+        // Lead with a rep drop when present; otherwise recognize a progression first.
+        let dropping = advice.filter { $0.suggestion.weight < $0.previousWeight && $0.history.count >= 2 && $0.history.suffix(2).allSatisfy { session in
+            session.allSatisfy { $0.reps < LoadCoachConfig.repRange.lowerBound }
+        } }
+        let progressing = advice.filter { $0.suggestion.status == .progress }
+        let lead = dropping.first ?? progressing.first ?? priorityAdvice.first
+        let ordered = (lead.map { [$0] } ?? []) + priorityAdvice + progressing + advice
+        var seen = Set<UUID>()
+        return ordered.filter { seen.insert($0.id).inserted }.prefix(2).map { $0 }
+    }
+
     var headline: String {
-        if advice.contains(where: { $0.suggestion.weight < $0.previousWeight }) {
-            return "Adjust your targets next time"
-        }
-        if advice.contains(where: { $0.suggestion.status == .plateau }) {
-            if advice.contains(where: { $0.suggestion.status == .progress }) {
-                return "Progress some lifts; build reps on others"
-            }
-            return "Build reps before adding more weight"
-        }
-        if advice.contains(where: { $0.suggestion.status == .progress }) {
-            return "Ready to progress next time"
-        }
-        return "Stay steady and build reps"
+        guard let focus = recapAdvice.first else { return "Your next workout starts here" }
+        if focus.suggestion.status == .progress { return "Your \(focus.name) is moving up" }
+        if focus.suggestion.weight < focus.previousWeight { return "Build your \(focus.name) reps back up" }
+        return "Keep building your \(focus.name) reps"
     }
 
     var summary: String {
-        let lighter = advice.filter { $0.suggestion.weight < $0.previousWeight }
-        let increase = advice.filter { $0.suggestion.status == .progress }
-        let plateau = advice.filter { $0.suggestion.status == .plateau }
-        let hold = advice.filter { $0.suggestion.status == .hold || ($0.suggestion.status == .deload && $0.suggestion.weight == $0.previousWeight) }
-        var sentences: [String] = []
-        if !lighter.isEmpty {
-            sentences.append("Use the lighter targets below for \(names(lighter)) next time.")
-        }
-        if !increase.isEmpty {
-            sentences.append("You're ready to add weight on \(names(increase)).")
-        }
-        if !plateau.isEmpty {
-            sentences.append("Keep \(names(plateau)) steady while you build reps through the stall.")
-        }
-        if !hold.isEmpty {
-            sentences.append(sentences.isEmpty
-                             ? "Keep the same weights next time and aim for the next rep targets."
-                             : "Keep the remaining weights steady.")
-        }
-        return sentences.joined(separator: " ")
+        recapAdvice.map { "\($0.observation) \($0.nextStep)" }.joined(separator: "\n\n")
     }
 
     var priorityAdvice: [WorkoutExerciseAdvice] {
@@ -86,9 +106,4 @@ struct WorkoutCoachReview: Identifiable {
         }
     }
 
-    private func names(_ items: [WorkoutExerciseAdvice]) -> String {
-        if items.count == 1 { return items[0].name }
-        if items.count == 2 { return "\(items[0].name) and \(items[1].name)" }
-        return "\(items[0].name), \(items[1].name) and \(items.count - 2) more exercises"
-    }
 }
