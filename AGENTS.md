@@ -41,7 +41,13 @@ OverLoad/
     TrainingProgressRepository.swift  Persistence, idempotent sync, owned templates
     TrainingPathViewModel.swift    Setup draft and dashboard builder
     TrainingPathView.swift         Setup or dashboard; triggers sync
-    TrainingSetupView.swift        Goal, experience, availability, equipment, focus
+    TrainingSetupStep.swift        The three setup steps and their copy
+    TrainingSetupView.swift        Step container: progress indicator, slide transitions, Back/Continue/Finish
+    SetupGoalStepView.swift        Goal cards, experience and focus
+    SetupAvailabilityStepView.swift  Week calendar with the suggested workout rotation
+    SetupEquipmentStepView.swift   3D gym, bodyweight-only option, equipment buttons, live plan preview
+    GymScene.swift                 SceneKit gym built from primitives; selection highlight, camera rig
+    GymSceneView.swift             SCNView wrapper: tap to select, drag to turn, pinch to zoom
     TrainingDashboardView.swift    Level, phase, week, completion, streaks, unlocks
     TrainingPathPreviewData.swift  Isolated preview data
   Features/Settings/SettingsView.swift Appearance, units and about; toolbar gear entry point
@@ -59,6 +65,7 @@ OverLoadTests/WorkoutTemplateTests.swift
 OverLoadTests/WorkoutCompletionTests.swift
 OverLoadTests/TrainingPathEngineTests.swift
 OverLoadTests/TrainingPathPersistenceTests.swift
+OverLoadTests/TrainingSetupFlowTests.swift
 OverLoadTests/ExerciseLibraryTests.swift
 OverLoadTests/WorkoutCoachReviewTests.swift
 .github/workflows/ci.yml
@@ -101,14 +108,16 @@ Only valid saved sets enter reviews. Exercises skipped in the latest session do 
 
 ## Training Path rules
 
-`TrainingPathConfig` centralizes starter constants: 4-week phases, 1 recovery week, 80% advance threshold, 3-hit unlock streak, 2–5 days per week, levels Foundation/Development/Performance, 2 phases per level for beginners and 1 for intermediates, sets × reps by goal (strength 4×6, muscle 3×10, general 3×12; level 1 uses one set fewer and each later level adds one). These are placeholders for the Training Path team to tune.
+`TrainingPathConfig` centralizes starter constants: 4-week phases, 1 recovery week, 80% advance threshold, 3-hit unlock streak, 2–5 planned workouts per week, levels Foundation/Development/Performance, 2 phases per level for beginners and 1 for intermediates, sets × reps by goal (strength 4×6, muscle 3×10, endurance 3×15, general 3×12; level 1 uses one set fewer and each later level adds one). These are placeholders for the Training Path team to tune.
 
-The pure services import Foundation only. Training Path reads saved `WorkoutSession`s (the same records Load Coach reads) and never modifies sessions, sets or library exercises. Shared models gain no fields; the three Training Path models are separate schema entities.
+The pure services import Foundation only. Training Path reads saved `WorkoutSession`s (the same records Load Coach reads) and never modifies sessions, sets or library exercises. Shared models gain no fields; the three Training Path models are separate schema entities. `TrainingProfile`'s `trainingDays` and `gymEquipment` are optional, so older stores migrate lightweight.
 
-- Profile: goal, experience, days per week, equipment and focus. Bodyweight is always available. Sessions saved before the profile's creation date are ignored.
-- Path: full-body Day A/B under 4 days per week, Upper/Lower at 4+. Movement slots whose exercises need missing equipment are left out.
+- Profile: goal, experience, focus, training days (Calendar weekdays, 1 = Sunday) and individual gym items. Days per week is the number of selected days capped at 5; at least 2 are required, and extra days are flexible. Sessions saved before the profile's creation date are ignored.
+- Equipment: each ladder or alternative exercise lists every item it needs in `ExerciseCatalog.requirements` (Squat = barbell + squat rack, Bench Press and Hip Thrust = barbell + bench, Pull-up = pull-up bar, Lat Pulldown/Triceps Pushdown/Cable Crunch = cable machine, Leg Press = leg press; Calf Raise needs nothing). An empty set means bodyweight only. Treadmill and exercise bike are saved but no exercise needs them. Profiles saved before the gym step have `gymEquipment == nil` and read through `TrainingEquipment.expandingLegacy` (barbell → barbell, bench, squat rack; machines → cable machine, leg press; always a pull-up bar), and missing training days default to spread-out weekdays, so their plans don't change.
+- Path: full-body Day A/B under 4 days per week, Upper/Lower at 4+. When no ladder tier fits the equipment, a slot uses its first available alternative from `ExerciseCatalog.alternatives` (for example Goblet Squat, then Bodyweight Squat; Dumbbell Bench Press, then Push-up), and is left out when there is none. Alternatives have `tier == nil`.
 - Completion: each training week's rate is min(1, sessions saved ÷ days per week); the phase rate is the average of its 4 weeks. Recovery-week sessions don't count. At least 80% advances, otherwise the phase repeats. The decision takes effect after the recovery week, and ended phases are caught up in order. After the last phase the path is complete.
-- Unlocks: variation ladders use only the original 15 curated exercises (Leg Press → Squat, Hip Thrust → Romanian Deadlift → Deadlift, Lat Pulldown → Pull-up; the rest are single-tier). A target is met when at least the planned set count reaches the target reps; weight is left to Load Coach. A hit adds one to the streak and a miss resets it. Three hits unlock the next tier the user's equipment allows and restart the streak. Unlocks never decrease. An exercise missing from a session doesn't count as a hit or a miss.
+- Unlocks: variation ladders use only the original 15 curated exercises (Leg Press → Squat, Hip Thrust → Romanian Deadlift → Deadlift, Lat Pulldown → Pull-up; the rest are single-tier). A target is met when at least the planned set count reaches the target reps; weight is left to Load Coach. A hit adds one to the streak and a miss resets it. Three hits unlock the next tier the user's equipment allows and restart the streak. Unlocks never decrease. An exercise missing from a session doesn't count as a hit or a miss. Equipment alternatives never build streaks or unlock tiers; the dashboard names the alternative in use.
+- Setup: three steps (goal with experience and focus, weekly availability calendar, equipment) with a progress indicator, Back/Continue, and Finish Setup on the last step. Continue needs a goal, 2+ days, and at least one item or an explicit bodyweight-only choice. Change Plan pre-fills the saved choices and starts at step 1; Cancel discards edits. The 3D gym (`GymScene`, SceneKit primitives, no assets) mirrors the equipment buttons below it, which are the VoiceOver and Switch Control path. Reduce Motion removes the lift and slide animations.
 - Idempotency: `TrainingProgressRepository.sync` records each processed session ID, so repeated syncs never inflate streaks.
 - Templates: Training Path creates and owns “Training Path · …” workout templates for the current phase. It rewrites them only when the plan changes (new level or unlock). Changing the plan restarts at Level 1 and keeps unlocks.
 

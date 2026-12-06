@@ -103,7 +103,9 @@ struct TrainingProgressRepository {
         let results = ExerciseUnlockService.results(from: session.sets.map { (name: $0.exercise.name, reps: $0.reps) })
         var seen = Set<String>()
         for exercise in planned {
-            guard seen.insert(exercise.ladderID).inserted,
+            // Equipment alternatives aren't ladder tiers, so they don't build streaks.
+            guard let tier = exercise.tier,
+                  seen.insert(exercise.ladderID).inserted,
                   let result = results[exercise.exerciseName],
                   let ladder = ExerciseCatalog.ladder(exercise.ladderID) else { continue }
             let record: ExerciseProgress
@@ -116,7 +118,7 @@ struct TrainingProgressRepository {
             }
             let hit = ExerciseUnlockService.hitTarget(result, setCount: exercise.setCount,
                                                       targetReps: exercise.targetReps)
-            let next = ExerciseCatalog.nextTier(ladder, equipment: input.availableEquipment, after: exercise.tier)
+            let next = ExerciseCatalog.nextTier(ladder, equipment: input.availableEquipment, after: tier)
             let updated = ExerciseUnlockService.apply(hit: hit, to: record.state, nextTier: next)
             record.streak = updated.streak
             record.unlockedTier = updated.unlockedTier

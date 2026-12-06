@@ -34,11 +34,16 @@ Changing reps or weight clears that row’s checkmark so you can confirm the edi
 
 ## Follow a Training Path
 
-1. Open **Training Path**, choose your goal, experience, training days per week, equipment and focus, then tap **Create Training Path**.
+1. Open **Training Path** and follow the three setup steps:
+   - **Goal**: pick Build muscle, Improve strength, Increase endurance or Overall fitness, plus your experience and training focus.
+   - **Weekly availability**: tap the days you can train (at least 2). Each day shows its suggested workout; beyond 5 days, the extras are flexible.
+   - **Available equipment**: tap equipment in the 3D gym (drag to turn, pinch to zoom) or use the buttons below it, or choose **No equipment — bodyweight only**. The preview shows the exercises you'll get. Then tap **Finish Setup**.
 2. Your current phase's workouts appear in the Workout tab as **Training Path · Day A**, **Day B** (or **Upper**/**Lower**). Start and finish them as usual.
 3. Each phase lasts 4 weeks, followed by a recovery week. Average at least 80% of your planned weekly workouts to advance; otherwise the phase repeats.
 4. Hit an exercise's target (planned sets at target reps) in 3 sessions in a row to unlock its harder variation, such as Leg Press → Squat. A miss resets the streak; unlocked variations stay unlocked.
-5. Use **Change Plan** to update your inputs. Phase timing restarts and unlocks are kept.
+5. Use **Change Plan** to update your choices; the setup opens with your saved answers. Phase timing restarts and unlocks are kept.
+
+Missing equipment swaps in an alternative such as Goblet Squat or Push-up. Alternatives don't count toward unlock streaks. Treadmills and bikes are saved with your profile but don't change the strength plan yet.
 
 ## Exercise library
 

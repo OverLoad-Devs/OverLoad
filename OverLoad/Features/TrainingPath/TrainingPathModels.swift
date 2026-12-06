@@ -7,24 +7,35 @@ import SwiftData
     var goal: FitnessGoal
     var experience: TrainingExperience
     var daysPerWeek: Int
+    /// Coarse categories in profiles saved before the gym step; newer profiles mirror `gymEquipment`.
     var equipment: [TrainingEquipment]
     var focus: TrainingFocus
     /// Path start; sessions saved before this do not count toward progress.
     var createdAt: Date
+    /// Weekdays chosen in setup (1 = Sunday). Nil for profiles saved before the calendar step.
+    var trainingDays: [Int]?
+    /// Individual gym items chosen in setup. Nil for profiles saved before the gym step.
+    var gymEquipment: [TrainingEquipment]?
 
     init(input: ProfileInput, createdAt: Date = .now) {
         id = UUID()
         goal = input.goal
         experience = input.experience
         daysPerWeek = input.daysPerWeek
-        equipment = TrainingEquipment.allCases.filter { input.equipment.contains($0) }
+        let items = TrainingEquipment.allCases.filter { input.equipment.contains($0) }
+        equipment = items
+        gymEquipment = items
+        trainingDays = input.trainingDays
         focus = input.focus
         self.createdAt = createdAt
     }
 
+    /// Older profiles read as individual items and spread-out days, so their plans don't change.
     var input: ProfileInput {
         ProfileInput(goal: goal, experience: experience, daysPerWeek: daysPerWeek,
-                     equipment: Set(equipment), focus: focus)
+                     equipment: gymEquipment.map { Set($0) } ?? TrainingEquipment.expandingLegacy(equipment),
+                     focus: focus,
+                     trainingDays: trainingDays ?? TrainingPathConfig.defaultTrainingDays(count: daysPerWeek))
     }
 }
 

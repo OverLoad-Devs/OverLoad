@@ -5,8 +5,21 @@ import Testing
 struct TrainingPathEngineTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
     private let day: TimeInterval = 86_400
+    /// Every strength item; what pre-gym-step profiles with dumbbells, barbell and machines expand to.
+    static let fullGym: Set<TrainingEquipment> = [.dumbbells, .barbell, .bench, .squatRack, .pullUpBar,
+                                                   .cableMachine, .legPress]
     private let profile = ProfileInput(goal: .muscle, experience: .beginner, daysPerWeek: 3,
-                                       equipment: [.dumbbells, .barbell, .machines], focus: .balanced)
+                                       equipment: TrainingPathEngineTests.fullGym, focus: .balanced)
+
+    private func exercises(_ equipment: Set<TrainingEquipment>, unlocked: [String: Int] = [:]) -> [PathExercise] {
+        let input = ProfileInput(goal: .general, experience: .beginner, daysPerWeek: 3, equipment: equipment, focus: .balanced)
+        return TrainingPathService.workouts(for: input, levelIndex: 0, unlockedTiers: unlocked).flatMap(\.exercises)
+    }
+
+    private func exercise(_ ladderID: String, _ equipment: Set<TrainingEquipment>,
+                          unlocked: [String: Int] = [:]) -> PathExercise? {
+        exercises(equipment, unlocked: unlocked).first { $0.ladderID == ladderID }
+    }
 
     private func dates(_ days: [Int]) -> [Date] { days.map { start.addingTimeInterval(Double($0) * day) } }
 
@@ -107,13 +120,56 @@ struct TrainingPathEngineTests {
         #expect(strength[0].exercises.allSatisfy { $0.setCount == 5 && $0.targetReps == 6 })
     }
 
-    @Test func equipmentFiltersExercisesAndUnlocksChooseVariations() {
-        let bodyweight = ProfileInput(goal: .general, experience: .beginner, daysPerWeek: 3, equipment: [], focus: .balanced)
-        let names = TrainingPathService.workouts(for: bodyweight, levelIndex: 0, unlockedTiers: [:])
-            .flatMap(\.exercises).map(\.exerciseName)
-        #expect(!names.isEmpty)
-        #expect(Set(names).isSubset(of: ["Pull-up", "Calf Raise"]))
+    @Test func enduranceUsesHigherRepsWithTheUsualSetProgression() {
+        let first = TrainingPathConfig.prescription(goal: .endurance, levelIndex: 0)
+        let third = TrainingPathConfig.prescription(goal: .endurance, levelIndex: 2)
+        #expect(first.sets == 2 && first.reps == 15)
+        #expect(third.sets == 4 && third.reps == 15)
+        var endurance = profile
+        endurance.goal = .endurance
+        let planned = TrainingPathService.workouts(for: endurance, levelIndex: 0, unlockedTiers: [:]).flatMap(\.exercises)
+        #expect(planned.allSatisfy { $0.setCount == 2 && $0.targetReps == 15 })
+    }
 
+    @Test func bodyweightOnlyGetsAFullPlanOfAlternatives() {
+        let planned = exercises([])
+        #expect(planned.map(\.exerciseName) == ["Bodyweight Squat", "Push-up", "Inverted Row", "Crunch",
+                                                "Glute Bridge", "Calf Raise"])
+        #expect(planned.filter(\.isAlternative).count == 5)
+        #expect(planned.first { $0.exerciseName == "Calf Raise" }?.tier == 0)
+        #expect(!planned.map(\.exerciseName).contains("Pull-up"))
+        // Cardio machines don't change a strength plan.
+        #expect(exercises([.treadmill, .bike]) == planned)
+    }
+
+    @Test func eachGymItemGatesTheExercisesThatNeedIt() {
+        #expect(exercise("squat", [.barbell])?.exerciseName == "Bodyweight Squat")
+        #expect(exercise("squat", [.barbell, .dumbbells])?.exerciseName == "Goblet Squat")
+        #expect(exercise("squat", [.barbell, .squatRack])?.exerciseName == "Squat")
+        #expect(exercise("horizontalPush", [.barbell])?.exerciseName == "Push-up")
+        #expect(exercise("horizontalPush", [.dumbbells, .bench])?.exerciseName == "Dumbbell Bench Press")
+        #expect(exercise("horizontalPush", [.barbell, .bench])?.exerciseName == "Bench Press")
+        #expect(exercise("verticalPull", [.pullUpBar])?.exerciseName == "Pull-up")
+        #expect(exercise("verticalPull", [.cableMachine])?.exerciseName == "Lat Pulldown")
+        #expect(exercise("verticalPull", [.dumbbells]) == nil)
+        #expect(exercise("hinge", [.dumbbells])?.exerciseName == "Dumbbell Romanian Deadlift")
+        #expect(exercise("hinge", [.barbell])?.exerciseName == "Romanian Deadlift")
+    }
+
+    @Test func legacyEquipmentExpandsToTheSamePlan() {
+        let expanded = TrainingEquipment.expandingLegacy([.dumbbells, .barbell, .machines])
+        #expect(expanded == Self.fullGym)
+        #expect(TrainingEquipment.expandingLegacy([.bodyweight]) == [.pullUpBar])
+        let legacy = ProfileInput(goal: .muscle, experience: .beginner, daysPerWeek: 3, equipment: expanded, focus: .balanced)
+        let planned = TrainingPathService.workouts(for: legacy, levelIndex: 0, unlockedTiers: [:])
+        #expect(planned.map { $0.exercises.map(\.exerciseName) } == [
+            ["Leg Press", "Bench Press", "Barbell Row", "Cable Crunch"],
+            ["Hip Thrust", "Overhead Press", "Lat Pulldown", "Calf Raise"]
+        ])
+        #expect(planned.flatMap(\.exercises).allSatisfy { !$0.isAlternative })
+    }
+
+    @Test func equipmentFiltersExercisesAndUnlocksChooseVariations() {
         let base = TrainingPathService.workouts(for: profile, levelIndex: 0, unlockedTiers: [:]).flatMap(\.exercises)
         #expect(base.first { $0.ladderID == "squat" }?.exerciseName == "Leg Press")
         let unlocked = TrainingPathService.workouts(for: profile, levelIndex: 0, unlockedTiers: ["squat": 1]).flatMap(\.exercises)
@@ -140,5 +196,21 @@ struct TrainingPathEngineTests {
         let sparse = TrainingPathViewModel.dashboard(input: profile, position: position, sessionDates: dates([0]),
                                                      streaks: [:], now: start.addingTimeInterval(30 * day))
         #expect(sparse.requirementText.contains("repeats"))
+    }
+
+    @Test func dashboardNamesTheAlternativeInUse() {
+        let position = PathPosition(level: 0, phase: 0, attempt: 1, phaseStart: start, isComplete: false,
+                                    lastRate: nil, lastDecision: nil)
+        let bodyweight = ProfileInput(goal: .general, experience: .beginner, daysPerWeek: 3, equipment: [], focus: .balanced)
+        let dashboard = TrainingPathViewModel.dashboard(input: bodyweight, position: position, sessionDates: [],
+                                                        streaks: ["squat": StreakState(streak: 0, unlockedTier: 1)],
+                                                        now: start.addingTimeInterval(day))
+        let squat = dashboard.ladders.first { $0.id == "squat" }
+        #expect(squat?.alternativeName == "Bodyweight Squat")
+        #expect(squat?.hasNextTier == false)
+        #expect(squat?.tiers.allSatisfy { !$0.isAvailable && !$0.isActive } == true)
+        #expect(squat?.streakText.contains("Bodyweight Squat") == true)
+        let calves = dashboard.ladders.first { $0.id == "calves" }
+        #expect(calves?.alternativeName == nil)
     }
 }

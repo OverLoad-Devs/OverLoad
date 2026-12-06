@@ -6,9 +6,10 @@ import Testing
 @MainActor struct TrainingPathPersistenceTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
     private let day: TimeInterval = 86_400
-    // Muscle goal at level 1: 2 sets × 10 reps. Machines available, so the squat ladder starts at Leg Press.
+    // Muscle goal at level 1: 2 sets × 10 reps. A leg press is available, so the squat ladder starts there.
     private let profile = ProfileInput(goal: .muscle, experience: .beginner, daysPerWeek: 3,
-                                       equipment: [.dumbbells, .barbell, .machines], focus: .balanced)
+                                       equipment: TrainingPathEngineTests.fullGym, focus: .balanced,
+                                       trainingDays: [2, 4, 6])
 
     @discardableResult
     private func log(_ name: String, reps: Int, onDay offset: Double, context: ModelContext) throws -> WorkoutSession {
@@ -147,5 +148,66 @@ import Testing
         #expect(try repository.exerciseProgress()["squat"]?.streak == 1)
         try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(3 * day))
         #expect(try repository.exerciseProgress()["squat"]?.streak == 1)
+    }
+
+    @Test func setupChoicesAreSavedWithTheProfile() throws {
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        let repository = TrainingProgressRepository(context: context)
+        var choices = profile
+        choices.equipment.insert(.treadmill)
+        try repository.createPath(choices, now: start)
+        let savedProfile = try repository.profile()
+        let saved = try #require(savedProfile)
+        #expect(saved.trainingDays == [2, 4, 6])
+        #expect(Set(saved.gymEquipment ?? []) == choices.equipment)
+        #expect(saved.input == choices)
+    }
+
+    @Test func profilesFromBeforeSetupStepsReadAsEquivalentChoices() throws {
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        let repository = TrainingProgressRepository(context: context)
+        try repository.createPath(profile, now: start)
+        let savedProfile = try repository.profile()
+        let legacy = try #require(savedProfile)
+        // What an older build saved: coarse categories, a day count and no chosen days.
+        legacy.equipment = [.dumbbells, .barbell, .machines]
+        legacy.gymEquipment = nil
+        legacy.trainingDays = nil
+        legacy.daysPerWeek = 4
+        try context.save()
+
+        let input = legacy.input
+        #expect(input.equipment == TrainingPathEngineTests.fullGym)
+        #expect(input.trainingDays == [2, 3, 5, 6])
+        let names = TrainingPathService.workouts(for: input, levelIndex: 0, unlockedTiers: [:])
+            .flatMap(\.exercises).map(\.exerciseName)
+        #expect(names.contains("Bench Press") && names.contains("Leg Press") && names.contains("Lat Pulldown"))
+    }
+
+    @Test func equipmentAlternativesDoNotBuildStreaks() throws {
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        let repository = TrainingProgressRepository(context: context)
+        // General goal at level 1: 2 sets × 12 reps, bodyweight only.
+        let bodyweight = ProfileInput(goal: .general, experience: .beginner, daysPerWeek: 3, equipment: [],
+                                      focus: .balanced, trainingDays: [2, 4, 6])
+        try repository.createPath(bodyweight, now: start)
+        let templateNames = try context.fetch(FetchDescriptor<WorkoutTemplate>())
+            .flatMap { $0.orderedExercises.map(\.exercise.name) }
+        #expect(templateNames.contains("Push-up"))
+        #expect(templateNames.contains("Bodyweight Squat"))
+
+        for offset in [1.0, 2, 3] {
+            try log("Push-up", reps: 12, onDay: offset, context: context)
+            try log("Calf Raise", reps: 12, onDay: offset + 0.1, context: context)
+        }
+        try repository.sync(sessions: sessions(context), now: start.addingTimeInterval(4 * day))
+        #expect(try repository.exerciseProgress()["horizontalPush"] == nil)
+        #expect(try repository.exerciseProgress()["calves"]?.streak == 3)
     }
 }

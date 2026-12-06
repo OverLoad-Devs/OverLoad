@@ -10,17 +10,30 @@ struct TrainingPathView: View {
         NavigationStack {
             Group {
                 if model.showsSetup {
-                    TrainingSetupView(model: model) { model.createPath(context: context, sessions: sessions) }
+                    TrainingSetupView(model: model) {
+                        withAnimation { model.createPath(context: context, sessions: sessions) }
+                    }
                 } else if let dashboard = model.dashboard {
                     TrainingDashboardView(dashboard: dashboard)
                 } else {
                     ProgressView()
                 }
             }
-            .navigationTitle(model.showsSetup ? "Set Up Your Path" : "Training Path")
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(model.showsSetup ? .inline : .automatic)
             .toolbar {
-                if !model.showsSetup {
-                    Button("Change Plan", systemImage: "slider.horizontal.3") { model.beginChangePlan() }
+                if model.showsSetup {
+                    if model.hasProfile {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { withAnimation { model.cancelChangePlan() } }
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Change Plan", systemImage: "slider.horizontal.3") {
+                            withAnimation { model.beginChangePlan() }
+                        }
+                    }
                 }
             }
             .task { model.load(context: context, sessions: sessions) }
@@ -32,6 +45,11 @@ struct TrainingPathView: View {
                 Text(model.errorMessage ?? "")
             }
         }
+    }
+
+    private var title: String {
+        guard model.showsSetup else { return "Training Path" }
+        return model.hasProfile ? "Update Your Path" : "Set Up Your Path"
     }
 }
 

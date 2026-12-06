@@ -57,6 +57,11 @@ struct TrainingDashboardView: View {
                 ForEach(dashboard.ladders) { ladder in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(ladder.title).font(.headline)
+                        if let alternative = ladder.alternativeName {
+                            Label(alternative, systemImage: "figure.strengthtraining.traditional")
+                                .font(.subheadline.weight(.semibold))
+                                .accessibilityLabel("\(alternative), current alternative for your equipment")
+                        }
                         ForEach(ladder.tiers) { tier in
                             Label(tier.name, systemImage: symbol(for: tier))
                                 .font(.subheadline)

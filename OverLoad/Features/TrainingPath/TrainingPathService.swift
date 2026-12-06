@@ -31,16 +31,20 @@ enum TrainingPathService {
         }
     }
 
-    /// Exercises for one day at a level; ladders with no tier for the user's equipment are skipped.
+    /// Exercises for one day at a level. A ladder with no tier for the user's equipment uses its
+    /// preferred available alternative, and is skipped when there is none.
     static func workouts(for profile: ProfileInput, levelIndex: Int, unlockedTiers: [String: Int]) -> [PathWorkout] {
         let dose = TrainingPathConfig.prescription(goal: profile.goal, levelIndex: levelIndex)
         let equipment = profile.availableEquipment
         return days(for: profile).compactMap { day -> PathWorkout? in
             let exercises = day.ladders.compactMap { id -> PathExercise? in
-                guard let ladder = ExerciseCatalog.ladder(id),
-                      let tier = ExerciseCatalog.activeTier(ladder, equipment: equipment,
-                                                            unlocked: unlockedTiers[id] ?? 0) else { return nil }
-                return PathExercise(ladderID: id, exerciseName: ladder.tiers[tier], tier: tier,
+                guard let ladder = ExerciseCatalog.ladder(id) else { return nil }
+                if let tier = ExerciseCatalog.activeTier(ladder, equipment: equipment, unlocked: unlockedTiers[id] ?? 0) {
+                    return PathExercise(ladderID: id, exerciseName: ladder.tiers[tier], tier: tier,
+                                        setCount: dose.sets, targetReps: dose.reps)
+                }
+                guard let alternative = ExerciseCatalog.alternative(for: ladder, equipment: equipment) else { return nil }
+                return PathExercise(ladderID: id, exerciseName: alternative, tier: nil,
                                     setCount: dose.sets, targetReps: dose.reps)
             }
             return exercises.isEmpty ? nil : PathWorkout(title: day.title, exercises: exercises)

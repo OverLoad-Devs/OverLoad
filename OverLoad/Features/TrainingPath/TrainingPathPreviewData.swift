@@ -4,7 +4,9 @@ import SwiftData
 /// Isolated in-memory data for Training Path previews.
 @MainActor enum TrainingPathPreviewData {
     static let input = ProfileInput(goal: .muscle, experience: .beginner, daysPerWeek: 3,
-                                    equipment: [.dumbbells, .barbell, .machines], focus: .balanced)
+                                    equipment: [.dumbbells, .barbell, .bench, .squatRack, .pullUpBar,
+                                                .cableMachine, .legPress, .treadmill],
+                                    focus: .balanced, trainingDays: [2, 4, 6])
 
     /// Sample library plus a path started two weeks ago with a few logged sessions.
     static func container() -> ModelContainer {
