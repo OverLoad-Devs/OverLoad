@@ -5,6 +5,7 @@ struct SetRow: View {
     @AppStorage("weightUnit") private var unit = WeightUnit.pounds
     let number: Int
     var showsColumnLabels = true
+    var defaults = SetDefaults(reps: 8, weight: 0)
     @Binding var set: DraftSet
     @FocusState private var focusedField: Field?
     private enum Field: Hashable { case reps, weight }
@@ -18,7 +19,7 @@ struct SetRow: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 4) {
                     if showsColumnLabels { Text("Reps").font(.caption).foregroundStyle(AppTheme.secondaryText) }
-                    TextField(set.targetReps.map(String.init) ?? "8", text: $set.repsText)
+                    TextField(String(defaults.reps), text: $set.repsText)
                         .multilineTextAlignment(.center).frame(minHeight: 44)
                         .keyboardType(.numberPad).focused($focusedField, equals: .reps)
                         .submitLabel(.next).onSubmit { focusedField = .weight }
@@ -26,13 +27,13 @@ struct SetRow: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     if showsColumnLabels { Text("Weight (\(unit.symbol))").font(.caption).foregroundStyle(AppTheme.secondaryText) }
-                    TextField("0", text: $set.weightText)
+                    TextField(unit.number(defaults.weight), text: $set.weightText)
                         .multilineTextAlignment(.center).frame(minHeight: 44)
                         .keyboardType(.decimalPad).focused($focusedField, equals: .weight)
                         .accessibilityLabel("Set \(number) weight in \(unit.title)")
                 }
                 Button {
-                    set.toggleCompletion()
+                    set.complete(using: defaults)
                     if set.isCompleted { focusedField = nil }
                 } label: {
                     Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
@@ -41,7 +42,7 @@ struct SetRow: View {
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.borderless)
-                .disabled(!set.isCompleted && set.validationMessage != nil)
+                .disabled(!set.isCompleted && !set.canComplete(using: defaults))
                 .accessibilityLabel(set.isCompleted ? "Undo set \(number) completion" : "Mark set \(number) complete")
                 .accessibilityValue(set.isCompleted ? "Completed" : "Not completed")
             }.textFieldStyle(.roundedBorder)
@@ -56,7 +57,7 @@ struct SetRow: View {
                     }
                 }
             }
-            if !set.isCompleted && !(set.repsText.isEmpty && set.weightText.isEmpty),
+            if !set.isCompleted && !set.canComplete(using: defaults),
                let message = set.validationMessage {
                 Label(message, systemImage: "exclamationmark.circle")
                     .font(.caption).foregroundStyle(.red)

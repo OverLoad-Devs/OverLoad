@@ -52,9 +52,9 @@ struct WorkoutView: View {
                                     .font(.subheadline).foregroundStyle(AppTheme.secondaryText)
                             }.padding(.vertical, 4)
                         } footer: {
-                            Text("Enter reps and weight, then check off each set. Swipe a set to remove it.")
+                            Text("Tap Done to use the preview values, or enter your reps and weight first. Blank fields use your last completed set. Swipe a set to remove it.")
                         }
-                        ForEach($model.exercises) { $entry in
+                        ForEach(model.exercises) { entry in
                             Section {
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
@@ -73,10 +73,18 @@ struct WorkoutView: View {
                                     CoachSuggestionView(suggestion: suggestion(entry.exercise))
                                 }.listRowSeparator(.hidden)
                                 SetColumnHeader().listRowSeparator(.hidden)
-                                ForEach($entry.sets) { $set in
+                                ForEach(entry.sets) { set in
                                     SetRow(number: (entry.sets.firstIndex { $0.id == set.id } ?? 0) + 1,
-                                           showsColumnLabels: false, set: $set)
-                                }.onDelete { entry.sets.remove(atOffsets: $0) }
+                                           showsColumnLabels: false,
+                                           defaults: model.defaults(for: set.id, exerciseID: entry.id), set: Binding(
+                                               get: { model.draftSet(id: set.id, exerciseID: entry.id) ?? set },
+                                               set: { model.updateSet($0, exerciseID: entry.id) }))
+                                }.onDelete { offsets in
+                                    let ids = Set(offsets.compactMap { offset in
+                                        entry.sets.indices.contains(offset) ? entry.sets[offset].id : nil
+                                    })
+                                    model.removeSets(ids: ids, exerciseID: entry.id)
+                                }
                                 Button("Add set", systemImage: "plus") {
                                     model.addSet(to: entry.id, suggestion: suggestion(entry.exercise))
                                 }
