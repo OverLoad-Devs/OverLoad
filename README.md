@@ -50,7 +50,7 @@ The expanded library is available in both the workout-template editor and active
 
 ## Workout coaching
 
-**Load Coach** reviews your saved workouts rather than showing every exercise in the catalog. Each workout gets a last-session recap, a short coaching summary, and key changes for next time. Expand **Full plan and reasons** for all exercise targets and their explanations.
+**Load Coach** reviews your saved workouts rather than showing every exercise in the catalog. Each workout gets a last-session recap, a coaching summary explaining the logged results and what to try next, and targets for every exercise under **Your next workout**. Expand **Full plan and reasons** for all exercise targets and their explanations.
 
 Targets are specific to each lift: a workout can include increases, steady loads, and lighter targets together. Reviews and inline workout hints use sessions saved under the same workout name. New routines ask you to log a session first; renaming a routine creates a new review group while keeping the old history.
 
