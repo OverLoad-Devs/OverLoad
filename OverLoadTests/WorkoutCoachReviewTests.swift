@@ -53,9 +53,9 @@ import Testing
         }
         let review = try #require(LoadCoachViewModel.workoutReviews(sessions: sessions).first)
         #expect(review.advice.count == 4)
-        #expect(review.summary.contains("lighter targets below for Overhead Press"))
-        #expect(review.summary.contains("add weight on Bench Press"))
-        #expect(review.summary.contains("Keep Barbell Row steady"))
+        #expect(review.summary.contains("Overhead Press set has stayed at 65 lb for 10 reps"))
+        #expect(review.summary.contains("12 reps on all 3 Bench Press sets at 100 lb"))
+        #expect(review.advice.first { $0.id == row.id }?.observation.contains("last 3 workouts") == true)
         #expect(review.priorityAdvice[0].id == press.id)
         #expect(review.priorityAdvice[0].action.contains("Reduce by 5 lb"))
         #expect(review.advice.first { $0.id == squat.id }?.action.contains("Keep 185 lb") == true)
@@ -80,7 +80,7 @@ import Testing
         let last = try log("Pull", date: 2000, exercises: [(bench, 11, 100)], in: context)
         let review = try #require(LoadCoachViewModel.workoutReviews(sessions: [first, last]).first)
         #expect(review.advice.map(\.id) == [bench.id])
-        #expect(review.headline == "Stay steady and build reps")
+        #expect(review.headline == "Keep building your Bench Press reps")
         #expect(LoadCoachViewModel.templatesAwaitingReview([template], reviews: [review]).isEmpty)
     }
 
@@ -109,6 +109,57 @@ import Testing
         template.name = "New routine"
         model.start(template: template, sessions: [pull, push])
         #expect(model.exercises[0].sets[0].previous == nil)
+    }
+
+    @Test func recapsExplainEachWorkoutWithoutChangingTargets() throws {
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        func exercise(_ name: String) throws -> Exercise {
+            try #require(exercises.first { $0.name == name })
+        }
+        for index in 0..<4 {
+            _ = try log("Push", date: Double(index + 1) * 1000,
+                        exercises: [(exercise("Bench Press"), 9 + index, 100),
+                                    (exercise("Overhead Press"), 10, 65)], in: context)
+            _ = try log("Pull", date: Double(index + 1) * 1000,
+                        exercises: [(exercise("Lat Pulldown"), 9 + index, 90),
+                                    (exercise("Barbell Row"), index == 0 ? 8 : 10, 135)], in: context)
+        }
+        for index in 0..<2 {
+            _ = try log("Legs", date: Double(index + 1) * 1000,
+                        exercises: [(exercise("Deadlift"), 7 - index, 225),
+                                    (exercise("Leg Press"), index == 0 ? 10 : 12, 270)], in: context)
+        }
+        let sessions = try container.mainContext.fetch(FetchDescriptor<WorkoutSession>())
+        let reviews = LoadCoachViewModel.workoutReviews(sessions: sessions)
+        let push = try #require(reviews.first { $0.name == "Push" })
+        #expect(push.headline == "Your Bench Press is moving up")
+        #expect(push.summary.contains("12 reps on all 3 Bench Press sets at 100 lb"))
+        #expect(push.summary.contains("105 lb for 8 reps"))
+        #expect(push.summary.contains("65 lb for 10 reps across your last 4 workouts"))
+        #expect(push.summary.contains("60 lb"))
+        let pull = try #require(reviews.first { $0.name == "Pull" })
+        #expect(pull.headline == "Your Lat Pulldown is moving up")
+        #expect(pull.summary.contains("95 lb for 8 reps"))
+        #expect(pull.summary.contains("135 lb for 10 reps across your last 3 workouts"))
+        let legs = try #require(reviews.first { $0.name == "Legs" })
+        #expect(legs.headline == "Build your Deadlift reps back up")
+        #expect(legs.summary.contains("7 to 6 reps at 225 lb"))
+        #expect(legs.summary.contains("205 lb"))
+        #expect(legs.summary.contains("275 lb for 8 reps"))
+        #expect(!WeightUnit.kilograms.coachText(legs.summary).contains(" lb"))
+    }
+
+    @Test func mixedSetsDoNotClaimEverySetReachedTheSameTarget() throws {
+        let container = try AppPersistence.makeContainer(inMemory: true)
+        let exercise = try #require(container.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        let session = try log("Mixed", date: 1000, exercises: [(exercise, 12, 100)], in: container.mainContext)
+        session.sets[0].weight = 95
+        session.sets[0].reps = 13
+        let review = try #require(LoadCoachViewModel.workoutReviews(sessions: [session]).first)
+        #expect(!review.summary.contains("on all"))
+        #expect(review.summary.contains("top \(exercise.name) set was 12 reps at 100 lb"))
     }
 
 }

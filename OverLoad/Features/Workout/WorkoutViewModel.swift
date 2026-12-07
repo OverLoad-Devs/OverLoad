@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import SwiftData
 
+struct SetDefaults {
+    let reps: Int
+    let weight: Double // Always pounds, including when entry uses kilograms.
+}
+
 struct DraftSet: Identifiable {
     let id = UUID()
     var repsText: String {
@@ -62,6 +67,26 @@ struct DraftSet: Identifiable {
         reps = previousReps
         weight = previousWeight
         isCompleted = false
+    }
+
+    func canComplete(using defaults: SetDefaults) -> Bool {
+        var candidate = self
+        candidate.fillBlanks(using: defaults)
+        return candidate.validationMessage == nil
+    }
+
+    mutating func complete(using defaults: SetDefaults) {
+        if isCompleted { isCompleted = false; return }
+        var candidate = self
+        candidate.fillBlanks(using: defaults)
+        guard candidate.validationMessage == nil else { return }
+        candidate.isCompleted = true
+        self = candidate
+    }
+
+    private mutating func fillBlanks(using defaults: SetDefaults) {
+        if repsText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { reps = defaults.reps }
+        if weightText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { weight = defaults.weight }
     }
 
     mutating func toggleCompletion() {
@@ -159,6 +184,36 @@ struct SavedWorkoutSummary {
             context.rollback()
             errorMessage = "Could not delete template: \(error.localizedDescription)"
         }
+    }
+
+    func defaults(for setID: UUID, exerciseID: UUID) -> SetDefaults {
+        guard let entry = exercises.first(where: { $0.id == exerciseID }),
+              let index = entry.sets.firstIndex(where: { $0.id == setID }) else {
+            return SetDefaults(reps: 8, weight: 0)
+        }
+        let set = entry.sets[index]
+        if let previous = entry.sets.prefix(index).last(where: { $0.isCompleted && $0.validationMessage == nil }) {
+            return SetDefaults(reps: previous.reps, weight: previous.weight)
+        }
+        return SetDefaults(reps: set.targetReps ?? set.previousReps ?? 8,
+                           weight: set.previousWeight ?? 0)
+    }
+
+    func draftSet(id: UUID, exerciseID: UUID) -> DraftSet? {
+        exercises.first { $0.id == exerciseID }?.sets.first { $0.id == id }
+    }
+
+    /// A row may receive one last field/focus callback after Finish or deletion.
+    /// Resolve identity at update time instead of retaining an obsolete array index.
+    func updateSet(_ set: DraftSet, exerciseID: UUID) {
+        guard let exerciseIndex = exercises.firstIndex(where: { $0.id == exerciseID }),
+              let setIndex = exercises[exerciseIndex].sets.firstIndex(where: { $0.id == set.id }) else { return }
+        exercises[exerciseIndex].sets[setIndex] = set
+    }
+
+    func removeSets(ids: Set<UUID>, exerciseID: UUID) {
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
+        exercises[index].sets.removeAll { ids.contains($0.id) }
     }
 
     func removeExercise(id: UUID) {

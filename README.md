@@ -9,7 +9,7 @@ An iOS 17+ SwiftUI workout app for CSC 211, using SwiftData and no third-party d
 3. Select the shared **OverLoad** scheme and an iPhone simulator running iOS 17+.
 4. Press **Command-R**. No API keys, environment files, or development team are needed for the simulator. Physical devices require your own signing team.
 
-The app includes 82 exercises and adds missing built-ins to existing installs without replacing saved exercises or workouts. Start a workout, search exercises by name or muscle group, add sets, enter reps and pounds, and finish to save. Blank or invalid set fields show a message and cannot be checked complete. Remove draft exercises with the trash button, or swipe a set to delete it. Finishing shows a saved-workout summary. Saved sessions appear in History and inform Load Coach suggestions and Training Path progress. Cancel discards the draft; drafts do not survive app termination.
+The app includes 82 exercises and adds missing built-ins to existing installs without replacing saved exercises or workouts. Start a workout, search exercises by name or muscle group, add sets, enter reps and pounds, and finish to save. Blank fields accept their preview values when checked complete; invalid typed values must be corrected. Remove draft exercises with the trash button, or swipe a set to delete it. Finishing shows a saved-workout summary. Saved sessions appear in History and inform Load Coach suggestions and Training Path progress. Cancel discards the draft; drafts do not survive app termination.
 
 ## Tests and collaboration
 
@@ -50,7 +50,7 @@ The expanded library is available in both the workout-template editor and active
 
 ## Workout coaching
 
-**Load Coach** reviews your saved workouts rather than showing every exercise in the catalog. Each workout gets a last-session recap, a short coaching summary, and key changes for next time. Expand **Full plan and reasons** for all exercise targets and their explanations.
+**Load Coach** reviews your saved workouts rather than showing every exercise in the catalog. Each workout gets a last-session recap, a coaching summary explaining the logged results and what to try next, and targets for every exercise under **Your next workout**. Expand **Full plan and reasons** for all exercise targets and their explanations.
 
 Targets are specific to each lift: a workout can include increases, steady loads, and lighter targets together. Reviews and inline workout hints use sessions saved under the same workout name. New routines ask you to log a session first; renaming a routine creates a new review group while keeping the old history.
 
@@ -62,3 +62,7 @@ The app defaults to Dark; Settings can follow your device’s light/dark setting
 ## Settings
 
 Tap the gear in Workout or Load Coach to select **System**, **Light**, or **Dark** appearance and **Pounds** or **Kilograms**. Dark is the default; choices are remembered between launches. Units apply to set entry, previous weights, coaching targets, history, and volume. Switching units preserves saved weights and completed draft sets; editing a weight still requires rechecking the set. Converted targets may contain decimals.
+
+### Quick set entry
+
+The faded reps/weight values preview what the set will use. Tap the checkmark in the Done column to accept them and complete the set, or type your actual values first. Only blank fields are filled. Later sets use your latest earlier completed set for the same exercise; the first set uses planned reps and previous-session weight, or zero for bodyweight. Invalid typed values still need correction.
