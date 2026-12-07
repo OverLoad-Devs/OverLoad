@@ -93,7 +93,7 @@ Draft workouts live in an `@Observable` view model, not SwiftData. Finish valida
 
 ## Workout-focused coaching
 
-Load Coach groups saved sessions by workout name and leads with one recap/review per workout, latest first, rather than listing the entire exercise catalog. Each review includes the last session’s sets, exercises, volume and duration; a deterministic narrative; the two highest-priority next-session actions; and an expandable complete plan with reasons. The per-exercise engine rules remain unchanged. Mixed workouts get individual increases/holds/reductions, never a blanket change to every lift.
+Load Coach groups saved sessions by workout name and leads with one recap/review per workout, latest first, rather than listing the entire exercise catalog. Each review includes the last session’s sets, exercises, volume and duration; a narrative grounded in logged sets; a recap of two key lifts; targets for every exercise under “Your next workout”; and expandable reasons. The per-exercise engine rules remain unchanged. Mixed workouts get individual increases/holds/reductions, never a blanket change to every lift.
 
 Only valid saved sets enter reviews. Exercises skipped in the latest session do not receive a failure recommendation. Unlogged templates show a first-session prompt without fabricated starting weights. Renaming a routine starts a new name-based review group; old sessions remain under their saved names. Same-named routines share a group. No new fields or schema migration are needed.
 
@@ -162,3 +162,5 @@ Active set rows use ID-resolved bindings through WorkoutViewModel.draftSet/updat
 ## Quick set completion
 
 Tapping a set’s Done checkmark fills only blank fields from the visible preview, then completes the set. Preview values use the latest earlier completed valid set in that exercise; otherwise planned reps (or previous reps/8) and previous-session weight (or zero/bodyweight). Invalid nonblank values block completion and are never overwritten. DraftSet.complete/canComplete and WorkoutViewModel.defaults own these rules. Defaults always carry pounds and convert into the selected input unit. Keyboard Done only dismisses the keyboard.
+
+Recap observations describe recorded top sets, repeated top-set results, rep drops at the same weight, or uniform sets reaching the progression target. They never infer fatigue, form, injury, or recovery. Lead with a low-rep deload when present; otherwise recognize a progression and then explain the highest-priority remaining adjustment. All weight amounts in recap copy pass through the selected-unit formatter.

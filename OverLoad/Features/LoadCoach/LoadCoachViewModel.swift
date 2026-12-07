@@ -35,7 +35,13 @@ enum LoadCoachViewModel {
                 let previousWeight = sameExercise.map(\.weight).max() ?? 0
                 return WorkoutExerciseAdvice(id: set.exercise.id, name: set.exercise.name,
                                              previousWeight: previousWeight,
-                                             suggestion: suggestion(for: set.exercise, sessions: ordered))
+                                             suggestion: suggestion(for: set.exercise, sessions: ordered),
+                                             history: ordered.compactMap { session in
+                                                 let records = session.sets.filter { $0.exercise.id == set.exercise.id && validSet($0) }
+                                                     .sorted { $0.orderIndex < $1.orderIndex }
+                                                     .map { SetRecord(reps: $0.reps, weight: $0.weight, date: session.date) }
+                                                 return records.isEmpty ? nil : records
+                                             })
             }
             let name = last.name.trimmingCharacters(in: .whitespacesAndNewlines)
             return WorkoutCoachReview(id: key, name: name.isEmpty ? "Workout" : name,
