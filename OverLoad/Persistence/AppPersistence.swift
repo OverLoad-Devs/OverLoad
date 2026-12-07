@@ -4,6 +4,7 @@ import SwiftData
 @MainActor enum AppPersistence {
     static var schema: Schema {
         Schema([Exercise.self, WorkoutSession.self, WorkoutSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self,
+                LoadCoachPlan.self, LoadCoachPlanWeek.self,
                 TrainingProfile.self, TrainingProgress.self, ExerciseProgress.self])
     }
 
