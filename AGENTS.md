@@ -76,7 +76,7 @@ OverLoadTests/WorkoutCoachReviewTests.swift
 
 Users log only reps and weight. Do not add RPE, effort, or rating fields. Zero pounds represents bodyweight; volume is external load × reps, so bodyweight sets contribute zero. Exercise deletion is not exposed.
 
-Draft workouts live in an `@Observable` view model, not SwiftData. Finish validates and saves a complete session; cancel discards the draft. Unsaved drafts do not survive app termination. Draft set fields preserve raw text so blank/invalid input blocks checking a set complete; reps and weight remain the only logged values. Removing an exercise only changes the draft, never the exercise library or history. Never put business rules in views. Every custom view has an in-memory-data preview.
+Draft workouts live in an `@Observable` view model, not SwiftData. Finish validates and saves a complete session; cancel discards the draft. Unsaved drafts do not survive app termination. Draft set fields preserve raw text so invalid nonblank input blocks checking a set complete; blank fields can accept preview values with Done; reps and weight remain the only logged values. Removing an exercise only changes the draft, never the exercise library or history. Never put business rules in views. Every custom view has an in-memory-data preview.
 
 ## Load Coach rules
 
@@ -133,13 +133,13 @@ Use an installed iPhone simulator (iOS 17+); substitute its name if needed. CI s
 
 Workout → Create Workout builds a reusable named routine such as Pull. The editor manages exercise order, planned sets (1–10), and target reps (1–100) without mutating saved models until Save. Cancel leaves the template unchanged.
 
-Start copies the template into a session draft. Planned rows have blank reps/weight; the target is a placeholder and the last saved session for each exercise supplies a previous-set reference. Users fill reps/weight and explicitly check performed sets. Finish requires at least one completed set and saves only checked rows; finishing with unchecked rows requires confirmation. Actual logging never modifies the template. Empty workouts remain available.
+Start copies the template into a session draft. Planned rows have blank reps/weight; the target is a placeholder and the last saved session for each exercise supplies a previous-set reference. Users enter reps/weight or accept preview values with Done and explicitly check performed sets. Finish requires at least one completed set and saves only checked rows; finishing with unchecked rows requires confirmation. Actual logging never modifies the template. Empty workouts remain available.
 
 Elapsed time uses the difference between start and current Date, so backgrounding does not pause the clock. Finish snapshots the name, actual sets, and elapsed seconds into history. Existing sessions retain “Workout” and an unknown duration (shown as “Not recorded”); new schema fields have defaults or are optional. Saved names and duration survive template edits/deletion. Drafts/timers do not survive process termination.
 
 ## Active workout completion
 
-`DraftSet.isCompleted` is draft-only UI state, not a persisted rating or a change to the shared schema. Only valid reps/weight can be checked. Editing either field clears completion; copying previous values also leaves the row unchecked. Previous values are stored as typed draft metadata alongside the display reference.
+`DraftSet.isCompleted` is draft-only UI state, not a persisted rating or a change to the shared schema. Only valid reps/weight can be checked; Done fills blank fields from the preview before validating. Editing either field clears completion; copying previous values also leaves the row unchecked. Previous values are stored as typed draft metadata alongside the display reference.
 
 The view model derives completed-set count, pending sets, and completed volume. The active layout groups timer/progress into one panel and shows Set/Reps/Weight/Done column labels once per exercise. Completed rows keep their checkmark and green set number without repeating status text. Template and exercise deletion live in options menus to keep primary actions clear. The screen shows overall/per-exercise progress and a pinned Finish action. Unchecked rows, even with valid numbers, never enter History or Load Coach. The Finish confirmation explains skipped rows; users can return to logging instead. New sets start unchecked even when values are copied from the last set.
 
@@ -156,3 +156,9 @@ The app defaults to Dark; users can choose System or Light in Settings. Named co
 ## Settings and units
 
 Settings gear is available from Workout and Load Coach. AppStorage remembers System/Light/Dark appearance and pounds/kilograms. Apply preferredColorScheme at the window content and settings sheet. SwiftData, coach rules and draft weight calculations always use pounds. DraftSet converts editable text to/from the selected unit, retaining original numeric weight through display-only conversions so switching units does not round saved weights or clear completion. Editing text clears that retained value and completion. Previous values, coach copy, history and volume display use WeightUnit. Converted display values use at most two decimals; coach increments remain the configured pound-based rules. No schema change or destructive settings actions.
+
+Active set rows use ID-resolved bindings through WorkoutViewModel.draftSet/updateSet/removeSets. Late text-field updates after Finish, Cancel or removal are ignored once their set is gone. High positive rep counts such as 100 remain valid.
+
+## Quick set completion
+
+Tapping a set’s Done checkmark fills only blank fields from the visible preview, then completes the set. Preview values use the latest earlier completed valid set in that exercise; otherwise planned reps (or previous reps/8) and previous-session weight (or zero/bodyweight). Invalid nonblank values block completion and are never overwritten. DraftSet.complete/canComplete and WorkoutViewModel.defaults own these rules. Defaults always carry pounds and convert into the selected input unit. Keyboard Done only dismisses the keyboard.
