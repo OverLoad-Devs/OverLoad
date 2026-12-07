@@ -3,6 +3,7 @@ import SwiftData
 
 struct WorkoutCoachReviewCard: View {
     @AppStorage("weightUnit") private var unit = WeightUnit.pounds
+    @State private var selectedAdvice: WorkoutExerciseAdvice?
     let review: WorkoutCoachReview
 
     private var recap: String {
@@ -30,6 +31,12 @@ struct WorkoutCoachReviewCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(advice.name).font(.subheadline.bold())
                         Text(unit.coachText(advice.action)).font(.subheadline)
+                        if advice.suggestion.status == .plateau {
+                            Button("Update", systemImage: "arrow.triangle.2.circlepath") {
+                                selectedAdvice = advice
+                            }
+                            .buttonStyle(.bordered)
+                        }
                     }
                 }
             }
@@ -58,6 +65,9 @@ struct WorkoutCoachReviewCard: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
+        .sheet(item: $selectedAdvice) { advice in
+            PlateauPlanView(workoutName: review.name, advice: advice)
+        }
     }
 }
 

@@ -3,6 +3,7 @@ import Foundation
 struct WorkoutExerciseAdvice: Identifiable {
     let id: UUID
     let name: String
+    let exercise: Exercise
     let previousWeight: Double
     let suggestion: Suggestion
     var history: [[SetRecord]] = []

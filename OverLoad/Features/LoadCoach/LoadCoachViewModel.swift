@@ -34,7 +34,7 @@ enum LoadCoachViewModel {
                 let sameExercise = sets.filter { $0.exercise.id == set.exercise.id }
                 let previousWeight = sameExercise.map(\.weight).max() ?? 0
                 return WorkoutExerciseAdvice(id: set.exercise.id, name: set.exercise.name,
-                                             previousWeight: previousWeight,
+                                             exercise: set.exercise, previousWeight: previousWeight,
                                              suggestion: suggestion(for: set.exercise, sessions: ordered),
                                              history: ordered.compactMap { session in
                                                  let records = session.sets.filter { $0.exercise.id == set.exercise.id && validSet($0) }
