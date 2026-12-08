@@ -261,8 +261,15 @@ struct SavedWorkoutSummary {
         var order = 0
         for entry in exercises {
             for draft in entry.sets where draft.isCompleted {
-                session.sets.append(WorkoutSet(exercise: entry.exercise, reps: draft.reps,
-                                              weight: draft.weight, orderIndex: order))
+                session.sets.append(
+                    WorkoutSet(
+                        exercise: entry.exercise,
+                        reps: draft.reps,
+                        weight: draft.weight,
+                        orderIndex: order,
+                        targetReps: draft.targetReps
+                    )
+                )
                 order += 1
             }
         }
