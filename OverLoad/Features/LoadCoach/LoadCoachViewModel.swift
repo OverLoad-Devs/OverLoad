@@ -10,6 +10,7 @@ enum LoadCoachViewModel {
         }
         return LoadCoachEngine.suggestNext(history: history)
     }
+
     static func suggestion(for exercise: Exercise, workoutName: String, sessions: [WorkoutSession]) -> Suggestion {
         let matching = sessions.filter { workoutKey($0.name) == workoutKey(workoutName) }
         return suggestion(for: exercise, sessions: matching)
@@ -17,6 +18,24 @@ enum LoadCoachViewModel {
 
     static func workoutKey(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    static func recoverySuggestion(sessions: [WorkoutSession]) -> RecoveryWeekSuggestion? {
+        let records = sessions.compactMap { session -> [RecoverySetRecord]? in
+            let sets = session.sets.compactMap { set -> RecoverySetRecord? in
+                guard validSet(set), let targetReps = set.targetReps, targetReps > 0 else { return nil }
+                return RecoverySetRecord(
+                    exerciseID: set.exercise.id,
+                    exerciseName: set.exercise.name,
+                    reps: set.reps,
+                    targetReps: targetReps,
+                    weight: set.weight,
+                    date: session.date
+                )
+            }
+            return sets.isEmpty ? nil : sets
+        }
+        return RecoveryWeekEngine.suggestion(for: records)
     }
 
     static func workoutReviews(sessions: [WorkoutSession]) -> [WorkoutCoachReview] {
@@ -59,5 +78,4 @@ enum LoadCoachViewModel {
     private static func validSet(_ set: WorkoutSet) -> Bool {
         set.reps > 0 && set.weight >= 0 && set.weight.isFinite
     }
-
 }

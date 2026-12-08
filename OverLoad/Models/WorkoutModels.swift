@@ -32,14 +32,28 @@ enum MuscleGroup: String, Codable, CaseIterable {
     @Attribute(.unique) var id: UUID
     var exercise: Exercise
     var reps: Int
+    /// The target assigned when this set was logged, if the workout had one.
+    var targetReps: Int?
     /// Weight in pounds, including zero for bodyweight movements.
     var weight: Double
     var orderIndex: Int
     var session: WorkoutSession?
 
-    init(id: UUID = UUID(), exercise: Exercise, reps: Int, weight: Double, orderIndex: Int,
-         session: WorkoutSession? = nil) {
-        self.id = id; self.exercise = exercise; self.reps = reps; self.weight = weight
-        self.orderIndex = orderIndex; self.session = session
+    init(
+        id: UUID = UUID(),
+        exercise: Exercise,
+        reps: Int,
+        weight: Double,
+        orderIndex: Int,
+        targetReps: Int? = nil,
+        session: WorkoutSession? = nil
+    ) {
+        self.id = id
+        self.exercise = exercise
+        self.reps = reps
+        self.targetReps = targetReps
+        self.weight = weight
+        self.orderIndex = orderIndex
+        self.session = session
     }
 }
