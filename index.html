@@ -1,260 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overload Training Path</title>
-<meta name="claude:search" content="Project website for Overload: Training Path, a CSC 211 HCI project that adds a personalized, level-based training plan to an iOS workout app. It covers the problem, low-fidelity storyboard and wireframes, the working prototype's three use cases, a demo video, evaluation highlights and implementation. Dark page with a lime accent, like the app.">
-<meta name="description" content="Overload: Training Path, a CSC 211 Fall 2026 project: a personalized training plan with levels, phases and earned exercise unlocks, built into the Overload iOS app.">
+<title>OverLoad | CSC 211</title>
+<meta name="description" content="Explore Training Path and LoadCoach, two projects built for the OverLoad iOS workout app.">
 <link rel="icon" href="assets/app-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-<header>
-  <nav aria-label="Sections">
-    <a class="brand" href="#top"><img src="assets/app-icon.png" alt="">Overload · Training Path</a>
-    <div class="links">
-      <a href="#problem">Problem</a>
-      <a href="#lofi">Lo-fi prototype</a>
-      <a href="#prototype">Working prototype</a>
-      <a href="#demo">Demo</a>
-      <a href="#evaluation">Evaluation</a>
-      <a href="#build">Implementation</a>
-      <a href="#team">Team</a>
-      <a class="gh" href="https://github.com/OverLoad-Devs/OverLoad">GitHub</a>
-    </div>
-  </nav>
-</header>
-
-<main id="top">
-
-<section class="band">
-  <div class="wrap hero">
-    <div>
-      <h1>Training Path turns a workout log into a <span>plan</span>.</h1>
-      <p class="lead" style="margin-top:18px">Newer lifters repeat the same routine and can't tell when they're ready for more. Training Path gives them a route: three levels of four-week phases, a clear 80% rule for moving up, and harder exercises earned by three good sessions in a row.</p>
-      <div class="btns">
-        <a class="btn primary" href="#demo">Watch the demo</a>
-        <a class="btn ghost" href="https://github.com/OverLoad-Devs/OverLoad">View the code</a>
-      </div>
-      <div class="meta">
-        <span><b>Robert Price</b> · front end</span>
-        <span><b>Laali Nembot</b> · back end</span>
-      </div>
-    </div>
-    <div class="stage" role="img" aria-label="Illustration of the Training Path dashboard: Level 1 of 3 Foundation, Phase 2 of 2, Week 2 of 4, 75% completion, and a squat ladder at 2 of 3 sessions on target.">
-      <div class="phone" aria-hidden="true">
-        <div class="screen">
-          <div class="scr-title">Training Path</div>
-          <div class="tiles">
-            <div class="tile"><small>Level 1 of 3</small><b>Foundation</b></div>
-            <div class="tile"><small>Phase</small><b>2 of 2</b></div>
-            <div class="tile"><small>This phase</small><b>Week 2 of 4</b></div>
-            <div class="tile"><small>Completion</small><b>75%</b></div>
-          </div>
-          <div class="sect">Next milestone</div>
-          <div class="card">
-            <b>Next: Level 2, Development</b>
-            <div class="bar"><i style="width:17%"></i></div>
-            <span class="mute">Complete an average of at least 80% of your 3 planned workouts per week across all 4 weeks.</span>
-          </div>
-          <div class="sect">Exercise variations</div>
-          <div class="card">
-            <b>Squat</b>
-            <div class="tier"><span class="dot on"></span>Leg Press · current</div>
-            <div class="tier"><span class="dot"></span><span class="mute">Squat · locked</span></div>
-            <div class="bar"><i style="width:67%"></i></div>
-            <span class="mute">2 of 3 sessions on target to unlock the next variation</span>
-          </div>
-        </div>
-      </div>
-    </div>
+<main class="project-picker band">
+  <img class="picker-icon" src="assets/app-icon.png" alt="" width="80" height="80">
+  <h1>OverLoad</h1>
+  <p class="lead">CSC 211 · Human–Computer Interaction</p>
+  <div class="showcase-projects">
+    <a class="panel project-choice" href="training-path.html">
+      <h2>Training Path</h2>
+      <p>Follow a plan and unlock harder exercises as you advance.</p>
+    </a>
+    <a class="panel project-choice" href="loadcoach/index.html">
+      <h2>LoadCoach</h2>
+      <p>See what changed in your workout and what to lift next.</p>
+    </a>
   </div>
-</section>
-
-<section class="band alt" id="problem">
-  <div class="wrap">
-    <h2>A log shows what happened, not what to do next.</h2>
-    <p class="lead">We interviewed a new, an intermediate and a returning lifter and summarized them as Jordan: a college student who has quit lifting after a few weeks before, because he repeats the same workout and can't see progress. Three requirements came out of that analysis, one per use case.</p>
-    <div class="grid3">
-      <div class="panel req"><b>R1 · UC1</b><h3>A destination, not a repeated routine</h3><p class="mute" style="margin-top:8px">Build a personalized path from a goal, a weekly schedule and the equipment you have.</p></div>
-      <div class="panel req"><b>R2 · UC2</b><h3>Visible progress and a clear level-up rule</h3><p class="mute" style="margin-top:8px">See your level, phase and completion, and exactly what it takes to move up.</p></div>
-      <div class="panel req"><b>R3 · UC3</b><h3>Harder exercises earned by results</h3><p class="mute" style="margin-top:8px">Hit your target three sessions in a row and the next variation unlocks.</p></div>
-    </div>
-    <div class="grid2">
-      <div>
-        <h3>The phase rule</h3>
-        <div class="weeks" aria-hidden="true"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span class="rec">Recovery</span></div>
-        <p class="mute">Each week counts sessions done against days planned, capped at 100%. Average at least 80% over the four weeks and you advance after the recovery week; below that, the phase repeats.</p>
-      </div>
-      <div>
-        <h3>The unlock rule</h3>
-        <div class="streak" aria-hidden="true"><span></span><span></span><span class="off"></span></div>
-        <p class="mute">A session is on target when the planned sets reach the target reps. On target adds one, a miss resets to zero. Three in a row unlock the next variation your equipment allows, such as Leg Press → Squat.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="lofi">
-  <div class="wrap">
-    <h2>Low-fidelity prototype</h2>
-    <p class="lead">At the midterm we told Jordan's first month as a six-shot storyboard, then drew three-screen wireframes and wireflows for each use case.</p>
-    <figure style="margin-top:28px">
-      <div class="sheet dark"><img src="assets/storyboard.png" alt="Storyboard, Jordan's first month in six shots: repeating exercises at the campus gym; entering goals at home; a Phase 1 plan preview; checking a 78% phase average in week 2; earning a harder push-up variation after three successes; moving up after a lighter week." loading="lazy" width="2048" height="1172"></div>
-      <figcaption>Storyboard: Jordan's first month.</figcaption>
-    </figure>
-    <div class="wfs">
-      <figure><div class="sheet"><img src="assets/wireframes-uc1.png" alt="UC1 wireframes: Choose your goal, Tailor the plan, Review your path." loading="lazy" width="2048" height="983"></div><figcaption>UC1: survey inputs become a reviewable plan.</figcaption></figure>
-      <figure><div class="sheet"><img src="assets/wireframes-uc2.png" alt="UC2 wireframes: path map, phase detail with an 85% phase average, and phase complete with a recovery week first." loading="lazy" width="2048" height="983"></div><figcaption>UC2: map, phase detail and end-of-phase outcome.</figcaption></figure>
-      <figure><div class="sheet"><img src="assets/wireframes-uc3.png" alt="UC3 wireframes: unlock in progress at 2 of 3, exercise unlocked, and the next workout with the new variation." loading="lazy" width="2048" height="993"></div><figcaption>UC3: a visible reason for the next challenge.</figcaption></figure>
-    </div>
-    <h3 style="margin-top:40px">What changed on the way to the app</h3>
-    <ul class="changes">
-      <li><span>One survey screen</span><span class="arrow" aria-hidden="true">→</span><span class="to">Three guided steps: goal, a week calendar, a tappable 3D gym</span></li>
-      <li><span>Session-length question</span><span class="arrow" aria-hidden="true">→</span><span class="to">Removed: the plan generator never used it</span></li>
-      <li><span>Path map and phase detail</span><span class="arrow" aria-hidden="true">→</span><span class="to">One dashboard with the 80% rule spelled out</span></li>
-      <li><span>"Add to next workout" button</span><span class="arrow" aria-hidden="true">→</span><span class="to">Workouts update automatically when a variation unlocks</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="band alt" id="prototype">
-  <div class="wrap">
-    <h2>Working prototype</h2>
-    <p class="lead">A native iOS app (SwiftUI and SwiftData) with all three use cases on the Training Path tab. Screenshots of the working app; the demo video below walks through every screen.</p>
-
-    <div class="uc">
-      <div>
-        <h3>UC1 · Build a personalized training path</h3>
-        <ol>
-          <li><b>Goal:</b> pick Build muscle, Improve strength, Increase endurance or Overall fitness, plus experience and focus.</li>
-          <li><b>Week:</b> tap the days you can train; each shows its workout (Day A/B, or Upper/Lower at 4+ days).</li>
-          <li><b>Gym:</b> drag, pinch and tap equipment in a 3D gym, or use the buttons below it. A live preview lists your exercises.</li>
-        </ol>
-        <p class="mute">Finish Setup creates "Training Path · Day A" and "Day B" routines in the Workout tab.</p>
-      </div>
-      <div class="frames">
-        <figure class="shot"><img src="assets/uc1-setup-gym.png" alt="Setup step 3 of 3, What's in your gym: the 3D gym with Bench and Dumbbells selected and highlighted in lime, with Back and Finish Setup buttons." width="340" height="665" loading="lazy"><figcaption>Step 3: Bench and Dumbbells selected in the 3D gym.</figcaption></figure>
-      </div>
-    </div>
-
-    <div class="uc">
-      <div>
-        <h3>UC2 · See progress and the next-level condition</h3>
-        <p>The dashboard shows Level, Phase, This phase and Completion tiles. The Next milestone section names the next step and states the rule in one sentence.</p>
-        <p class="mute">In a recovery week it gives the outcome: "Phase finished at 79%, below 80%. This phase repeats after the recovery week."</p>
-      </div>
-      <div class="frames">
-        <figure class="shot"><img src="assets/uc2-dashboard.png" alt="Training Path dashboard: Level 1 of 3 Foundation, Phase 1 of 1, Week 1 of 4, Completion 0%, Next milestone Level 2 Development with the 80% rule, and the Day A workout." width="352" height="672" loading="lazy"><figcaption>The dashboard at the start of a path, with the 80% rule and Day A.</figcaption></figure>
-      </div>
-    </div>
-
-    <div class="uc">
-      <div>
-        <h3>UC3 · Unlock the next exercise variation</h3>
-        <p>Each movement has a ladder of variations with lock, unlocked and current icons, and a streak bar: "2 of 3 sessions on target to unlock the next variation".</p>
-        <p class="mute">After the third on-target session, the next tier (for example Squat) becomes current and Day A is rewritten to use it. Missing equipment swaps in an alternative such as Goblet Squat.</p>
-      </div>
-      <div class="frames">
-        <figure class="shot"><img src="assets/uc3-variations.png" alt="Exercise variations: Horizontal push, Horizontal pull, Squat and Triceps ladders, each naming the dumbbell alternative in use and the tiers that need more equipment." width="341" height="670" loading="lazy"><figcaption>Variation ladders with a dumbbells-and-bench gym: alternatives in use.</figcaption></figure>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="demo">
-  <div class="wrap">
-    <h2>Demo video</h2>
-    <p class="lead">A walkthrough of the project: the goal, the low-fidelity prototype, and the working app.</p>
-    <div class="video">
-      <iframe src="https://www.youtube-nocookie.com/embed/YtR5Vba6Dfg" title="Overload: Training Path demo video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    </div>
-    <p class="small" style="margin-top:12px">Can't see the player? <a href="https://youtu.be/YtR5Vba6Dfg">Watch on YouTube</a>.</p>
-  </div>
-</section>
-
-<section class="band alt" id="evaluation">
-  <div class="wrap">
-    <h2>Setup works; the 80% rule needs to be clearer.</h2>
-    <p class="lead">Five lifters with mixed experience did one task per use case on an iPhone, thinking aloud, with no help.</p>
-    <div class="figs">
-      <div class="fig"><div class="n">11/15</div><p>tasks completed unaided (73%); the other 4 were partial</p></div>
-      <div class="fig"><div class="n ok">92 s</div><p>median setup time, under the 2-minute target; 4 of 5 finished within it</p></div>
-      <div class="fig"><div class="n ok">4 of 5</div><p>could explain why a variation unlocked: target met</p></div>
-      <div class="fig"><div class="n">4 / 5</div><p>median overall satisfaction</p></div>
-    </div>
-
-    <div class="grid2">
-      <div>
-        <h3>Completion by task</h3>
-        <div class="tasks" style="margin-top:16px">
-          <div class="trow"><span>Task 1 · Build a path</span><div class="track" role="img" aria-label="4 complete, 1 partial of 5"><div class="c" style="width:80%"></div><div class="p" style="width:20%"></div></div><span class="mute">4 / 5 · 92 s</span></div>
-          <div class="trow"><span>Task 2 · Read phase progress</span><div class="track" role="img" aria-label="3 complete, 2 partial of 5"><div class="c" style="width:60%"></div><div class="p" style="width:40%"></div></div><span class="mute">3 / 5 · 55 s</span></div>
-          <div class="trow"><span>Task 3 · Use an unlock</span><div class="track" role="img" aria-label="4 complete, 1 partial of 5"><div class="c" style="width:80%"></div><div class="p" style="width:20%"></div></div><span class="mute">4 / 5 · 88 s</span></div>
-        </div>
-        <div class="legend"><span><i style="background:var(--lime)"></i>Complete</span><span><i style="background:var(--warn)"></i>Partial</span><span>Times: median of all attempts</span></div>
-        <p class="mute" style="margin-top:16px">Median ease (1–5) was 4 for Task 1, 3 for Task 2 and 4 for Task 3. A Friedman test across tasks was not significant with five participants (χ²(2) = 3.71, p = 0.156), so we read Task 2's lower rating together with its two partials.</p>
-      </div>
-      <div style="display:grid;gap:14px">
-        <blockquote><p>"I liked seeing a plan right away."</p><cite>P02 · Task 1</cite></blockquote>
-        <blockquote><p>"Does 79% mean I move up?"</p><cite>P03 · Task 2</cite></blockquote>
-        <blockquote><p>"I almost missed the new exercise."</p><cite>P05 · Task 3</cite></blockquote>
-      </div>
-    </div>
-
-    <h3 style="margin-top:40px">What we'd change first</h3>
-    <div class="issues">
-      <div class="issue"><span class="sev high">High</span><p><b>The phase-repeat rule is unclear.</b> 2 of 5 read the 79% tile but missed that the phase repeats. (Task 2)</p><p class="fix">Clarify the 80% rule: show "79% of 80% needed" by the Completion tile, and headline "Next: repeat Phase 1 after the recovery week".</p></div>
-      <div class="issue"><span class="sev low">Low</span><p><b>The unlock change is easy to miss.</b> 1 of 5 found the new exercise late and couldn't say why it changed. (Task 3)</p><p class="fix">Add an unlock notice that names the 3-session streak, and a "New" badge on the updated routine.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="build">
-  <div class="wrap grid2" style="margin-top:0">
-    <div>
-      <h2>Implementation</h2>
-      <p class="lead">Native Swift with no third-party dependencies. Built and tested in Xcode 27 for iOS 17 and later.</p>
-      <div class="chips"><span>Swift</span><span>SwiftUI</span><span>Observation</span><span>SwiftData</span><span>SceneKit</span><span>Swift Testing</span><span>GitHub Actions</span></div>
-      <p class="mute">The front end follows MVVM: views only show state from an <code>@Observable</code> view model. The 3D gym is built from SceneKit primitives with no image or model files, and ordinary buttons mirror it for VoiceOver and Switch Control.</p>
-      <div style="display:flex;gap:16px;align-items:center;margin-top:20px"><span class="big">34</span><p class="mute" style="margin:0">automated tests: 17 rules, 10 persistence, 7 setup flow, all passing</p></div>
-    </div>
-    <div>
-      <h3 style="margin-bottom:16px">From saved workouts to progress</h3>
-      <ol class="pipe">
-        <li><div><b>Build the path</b><span><code>TrainingPathService</code> turns goal, days and equipment into levels, phases and workouts.</span></div></li>
-        <li><div><b>Read saved workouts</b><span>The same <code>WorkoutSession</code> records Load Coach reads; nothing new to log.</span></div></li>
-        <li><div><b>Sync each session once</b><span><code>TrainingProgressRepository.sync</code> stores processed session IDs, so streaks never double-count.</span></div></li>
-        <li><div><b>Apply the two rules</b><span><code>ProgressionService</code> (80% phase rule) and <code>ExerciseUnlockService</code> (3-hit streaks).</span></div></li>
-        <li><div><b>Save and update</b><span>Three SwiftData models store progress; the "Training Path ·" routines are rewritten when the plan changes.</span></div></li>
-      </ol>
-    </div>
-  </div>
-</section>
-
-<section class="band alt" id="team">
-  <div class="wrap">
-    <h2>Team</h2>
-    <div class="grid3">
-      <div class="panel person"><h3>Robert Price</h3><p class="role">Front end</p><p class="mute">Storyboard, UI screens, wireframes and wireflows; Swift interface for the setup flow, 3D gym and dashboard; visual feedback.</p></div>
-      <div class="panel person"><h3>Laali Nembot</h3><p class="role">Back end</p><p class="mute">Requirements and progression rules; path generation, phase and unlock services; SwiftData models and session sync; automated tests; evaluation plan.</p></div>
-      <div class="panel person"><h3>Together</h3><p class="role">Shared</p><p class="mute">Interviews, user analysis, usability testing, final presentation, demo video, this website and the final report.</p></div>
-    </div>
-  </div>
-</section>
-
 </main>
-
-<footer class="band" style="padding-block:28px">
-  <div class="wrap">
-    <span><a href="https://github.com/OverLoad-Devs/OverLoad">github.com/OverLoad-Devs/OverLoad</a> · <a href="https://youtu.be/YtR5Vba6Dfg">Demo video</a></span>
-  </div>
-</footer>
-
+<script>
+  const trainingSections = ['top', 'problem', 'lofi', 'prototype', 'demo', 'evaluation', 'build', 'team', 'training-path'];
+  const section = location.hash.slice(1);
+  if (trainingSections.includes(section)) {
+    location.replace('training-path.html' + (section === 'training-path' ? '' : location.hash));
+  }
+</script>
 </body>
 </html>
